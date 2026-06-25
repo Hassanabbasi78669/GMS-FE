@@ -1,0 +1,114 @@
+<p-toast />
+<p-confirmDialog />
+
+<div class="card !p-0 overflow-hidden">
+    <div class="flex items-center justify-between gap-4 p-6 flex-wrap"
+        style="background: linear-gradient(135deg, var(--p-primary-500), var(--p-primary-700)); color:#fff;">
+        <div class="flex items-center gap-4">
+            <div class="w-12 h-12 rounded-2xl bg-white/20 flex items-center justify-center backdrop-blur">
+                <i class="pi pi-calendar-plus text-2xl"></i>
+            </div>
+            <div>
+                <h2 class="text-2xl font-bold m-0">{{ 'classes.schedule.title' | translate }}</h2>
+                <span class="text-white/80 text-sm">{{ 'classes.schedule.subtitle' | translate }}</span>
+            </div>
+        </div>
+        <p-button [label]="'classes.schedule.scheduleSession' | translate" icon="pi pi-plus" severity="contrast" [disabled]="!ctx.isSingleContext()" (onClick)="openNew()" />
+    </div>
+
+    <div class="p-6">
+        <div class="flex items-end gap-2 mb-4 flex-wrap">
+            <div><label class="block text-xs text-muted-color mb-1">{{ 'classes.schedule.from' | translate }}</label><input pInputText type="date" [(ngModel)]="fromStr" (ngModelChange)="load()" class="text-sm" /></div>
+            <div><label class="block text-xs text-muted-color mb-1">{{ 'classes.schedule.to' | translate }}</label><input pInputText type="date" [(ngModel)]="toStr" (ngModelChange)="load()" class="text-sm" /></div>
+        </div>
+
+        <p-table [value]="sessions()" [loading]="loading()" styleClass="p-datatable-gridlines" [tableStyle]="{'min-width':'70rem'}">
+            <ng-template #header>
+                <tr><th>{{ 'classes.schedule.colClass' | translate }}</th><th>{{ 'classes.schedule.colWhen' | translate }}</th><th>{{ 'classes.schedule.colTrainer' | translate }}</th><th>{{ 'classes.schedule.colRoom' | translate }}</th><th>{{ 'classes.schedule.colBooked' | translate }}</th><th>{{ 'common.status' | translate }}</th><th style="width:16%">{{ 'common.actions' | translate }}</th></tr>
+            </ng-template>
+            <ng-template #body let-s>
+                <tr>
+                    <td><span class="inline-block w-3 h-3 rounded-full me-2 align-middle" [style.background]="s.color || 'var(--p-primary-color)'"></span><span class="font-medium">{{ s.className }}</span></td>
+                    <td class="text-sm">{{ s.startTime | date:'EEE, MMM d · h:mm a' }} – {{ s.endTime | date:'h:mm a' }}</td>
+                    <td>{{ s.trainerName || '—' }}</td>
+                    <td>{{ s.room || '—' }}</td>
+                    <td>
+                        <span [class.text-red-500]="s.availableSpots === 0">{{ s.bookedCount }}/{{ s.capacity }}</span>
+                        @if (s.waitlistCount) { <span class="text-xs text-amber-600 ms-1">+{{ s.waitlistCount }} {{ 'classes.schedule.wait' | translate }}</span> }
+                    </td>
+                    <td><p-tag [value]="s.status" [severity]="statusSeverity(s.status)" /></td>
+                    <td>
+                        <div class="flex gap-1">
+                            <p-button icon="pi pi-users" [rounded]="true" [text]="true" size="small" (onClick)="openBookings(s)" [pTooltip]="'classes.schedule.bookingsTooltip' | translate" tooltipPosition="top" />
+                            @if (s.status === 'Scheduled') {
+                                <p-button icon="pi pi-times" [rounded]="true" [text]="true" severity="danger" size="small" (onClick)="cancelSession(s)" [pTooltip]="'classes.schedule.cancelSessionTooltip' | translate" tooltipPosition="top" />
+                            }
+                        </div>
+                    </td>
+                </tr>
+            </ng-template>
+            <ng-template #emptymessage><tr><td colspan="7" class="text-center py-8 text-muted-color">{{ 'classes.schedule.emptyMessage' | translate }}</td></tr></ng-template>
+        </p-table>
+    </div>
+</div>
+
+<!-- Schedule session -->
+<p-dialog [(visible)]="dialogVisible" [header]="'classes.schedule.scheduleSession' | translate" [modal]="true" [style]="{width: '480px'}" [draggable]="false">
+    <div class="grid grid-cols-2 gap-4 mt-2">
+        <div class="col-span-2">
+            <label class="block font-medium mb-1">{{ 'classes.schedule.classRequired' | translate }} <span class="text-red-500">*</span></label>
+            <p-select [options]="classOptions()" [(ngModel)]="form.classId" (onChange)="onClassPick()" optionLabel="name" optionValue="classId" [placeholder]="'classes.schedule.selectClass' | translate" [filter]="true" styleClass="w-full" appendTo="body" />
+        </div>
+        <div class="col-span-2">
+            <label class="block font-medium mb-1">{{ 'classes.schedule.start' | translate }} <span class="text-red-500">*</span></label>
+            <input pInputText type="datetime-local" [(ngModel)]="startStr" class="w-full" />
+            <small class="text-muted-color">{{ 'classes.schedule.startHint' | translate }}</small>
+        </div>
+        <div>
+            <label class="block font-medium mb-1">{{ 'classes.schedule.colTrainer' | translate }}</label>
+            <p-select [options]="trainerOptions()" [(ngModel)]="form.trainerId" optionLabel="label" optionValue="value" [placeholder]="'classes.schedule.trainerDefault' | translate" [showClear]="true" [filter]="true" styleClass="w-full" appendTo="body" />
+        </div>
+        <div>
+            <label class="block font-medium mb-1">{{ 'classes.schedule.capacity' | translate }}</label>
+            <p-inputnumber [(ngModel)]="form.capacity" [min]="1" [showButtons]="true" styleClass="w-full" inputStyleClass="w-full" />
+        </div>
+        <div class="col-span-2">
+            <label class="block font-medium mb-1">{{ 'classes.schedule.room' | translate }}</label>
+            <input pInputText [(ngModel)]="form.room" class="w-full" [placeholder]="'classes.schedule.roomPlaceholder' | translate" />
+        </div>
+        <div class="col-span-2"><label class="block font-medium mb-1">{{ 'classes.schedule.notes' | translate }}</label><textarea pTextarea [(ngModel)]="form.notes" rows="2" class="w-full"></textarea></div>
+    </div>
+    <ng-template #footer>
+        <p-button [label]="'common.cancel' | translate" icon="pi pi-times" [outlined]="true" (onClick)="dialogVisible = false" />
+        <p-button [label]="'classes.schedule.schedule' | translate" icon="pi pi-check" [loading]="saving()" (onClick)="save()" [disabled]="!canSave() || saving()" />
+    </ng-template>
+</p-dialog>
+
+<!-- Bookings -->
+<p-dialog [(visible)]="bookingsVisible" [header]="'classes.schedule.bookingsTitle' | translate:{ name: selected?.className || '' }" [modal]="true" [style]="{width: '600px'}" [draggable]="false">
+    @if (selected; as s) {
+        <div class="text-sm text-muted-color mb-3">{{ s.startTime | date:'EEE, MMM d · h:mm a' }} · {{ s.bookedCount }}/{{ s.capacity }} {{ 'classes.schedule.booked' | translate }}</div>
+        <div class="flex gap-2 mb-3">
+            <p-select [options]="memberOptions()" [(ngModel)]="addMemberId" optionLabel="label" optionValue="value" [placeholder]="'classes.schedule.addMember' | translate" [filter]="true" styleClass="flex-1" appendTo="body" />
+            <p-button [label]="'classes.schedule.book' | translate" icon="pi pi-plus" size="small" (onClick)="addBooking()" [disabled]="!addMemberId" />
+        </div>
+        <p-table [value]="bookings()" styleClass="p-datatable-gridlines p-datatable-sm">
+            <ng-template #header><tr><th>{{ 'classes.schedule.colMember' | translate }}</th><th>{{ 'common.status' | translate }}</th><th style="width:32%">{{ 'common.actions' | translate }}</th></tr></ng-template>
+            <ng-template #body let-b>
+                <tr>
+                    <td><div class="font-medium text-sm">{{ b.memberName }}</div><div class="text-xs text-muted-color">{{ b.memberCode }}</div></td>
+                    <td><p-tag [value]="b.status + (b.waitlistPosition ? ' #' + b.waitlistPosition : '')" [severity]="statusSeverity(b.status)" /></td>
+                    <td>
+                        <div class="flex gap-1">
+                            <p-button [label]="'classes.schedule.attended' | translate" size="small" severity="success" [text]="true" (onClick)="markBooking(b, 'Attended')" />
+                            <p-button [label]="'classes.schedule.noShow' | translate" size="small" severity="warn" [text]="true" (onClick)="markBooking(b, 'NoShow')" />
+                            <p-button icon="pi pi-times" [rounded]="true" [text]="true" severity="danger" size="small" (onClick)="cancelBooking(b)" [pTooltip]="'common.cancel' | translate" />
+                        </div>
+                    </td>
+                </tr>
+            </ng-template>
+            <ng-template #emptymessage><tr><td colspan="3" class="text-center py-6 text-muted-color">{{ 'classes.schedule.noBookings' | translate }}</td></tr></ng-template>
+        </p-table>
+    }
+    <ng-template #footer><p-button [label]="'common.close' | translate" icon="pi pi-times" [outlined]="true" (onClick)="bookingsVisible = false" /></ng-template>
+</p-dialog>

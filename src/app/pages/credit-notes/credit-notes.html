@@ -1,0 +1,78 @@
+<p-toast />
+<p-confirmDialog />
+
+<div class="card !p-0 overflow-hidden">
+    <div class="flex items-center justify-between gap-4 p-6"
+        style="background: linear-gradient(135deg, var(--p-primary-500), var(--p-primary-700)); color:#fff;">
+        <div class="flex items-center gap-4">
+            <div class="w-12 h-12 rounded-2xl bg-white/20 flex items-center justify-center backdrop-blur">
+                <i class="pi pi-ticket text-2xl"></i>
+            </div>
+            <div>
+                <h2 class="text-2xl font-bold m-0">{{ 'creditNotes.title' | translate }}</h2>
+                <span class="text-white/80 text-sm">{{ 'creditNotes.subtitle' | translate }}</span>
+            </div>
+        </div>
+        <span [pTooltip]="ctx.isSingleContext() ? '' : ('creditNotes.issueTooltip' | translate)" tooltipPosition="left">
+            <p-button [label]="'creditNotes.issueCredit' | translate" icon="pi pi-plus" severity="contrast" [disabled]="!ctx.isSingleContext()" (onClick)="openNew()" />
+        </span>
+    </div>
+
+    <div class="p-6">
+        <p-iconfield class="mb-4">
+            <p-inputicon class="pi pi-search" />
+            <input pInputText type="text" [(ngModel)]="searchValue" (ngModelChange)="onSearch()" [placeholder]="'creditNotes.searchPlaceholder' | translate" class="w-full" />
+        </p-iconfield>
+
+        <p-table #dt [value]="notes()" [loading]="loading()" [lazy]="true" (onLazyLoad)="load($event)"
+            [paginator]="true" [rows]="rows" [totalRecords]="total()" [rowsPerPageOptions]="[10,25,50]"
+            [showCurrentPageReport]="true" [currentPageReportTemplate]="'{totalRecords} ' + ('creditNotes.reportSuffix' | translate)"
+            styleClass="p-datatable-gridlines" [tableStyle]="{'min-width': '70rem'}">
+
+            <ng-template #header>
+                <tr><th>{{ 'creditNotes.colNote' | translate }}</th><th>{{ 'creditNotes.colMember' | translate }}</th><th>{{ 'common.amount' | translate }}</th><th>{{ 'creditNotes.colBalance' | translate }}</th><th>{{ 'creditNotes.colSource' | translate }}</th><th>{{ 'creditNotes.colReason' | translate }}</th><th>{{ 'common.status' | translate }}</th><th style="width:8%"></th></tr>
+            </ng-template>
+
+            <ng-template #body let-n>
+                <tr>
+                    <td class="font-mono text-sm text-primary">{{ n.noteNo }}</td>
+                    <td><div class="font-medium">{{ n.memberName }}</div><div class="text-xs text-muted-color">{{ n.memberCode }}</div></td>
+                    <td>{{ n.amount | money }}</td>
+                    <td class="font-semibold" [class.text-green-600]="n.balance > 0">{{ n.balance | money }}</td>
+                    <td class="text-sm">{{ n.sourceType }}</td>
+                    <td class="text-sm text-muted-color">{{ n.reason || '—' }}</td>
+                    <td><p-tag [value]="n.status" [severity]="statusSeverity(n.status)" /></td>
+                    <td>
+                        @if (n.status === 'Open') {
+                            <p-button icon="pi pi-ban" [rounded]="true" [text]="true" severity="danger" size="small" (onClick)="voidNote(n)" [pTooltip]="'creditNotes.voidTooltip' | translate" tooltipPosition="left" />
+                        }
+                    </td>
+                </tr>
+            </ng-template>
+
+            <ng-template #emptymessage><tr><td colspan="8" class="text-center py-8 text-muted-color">{{ 'creditNotes.emptyMessage' | translate }}</td></tr></ng-template>
+        </p-table>
+    </div>
+</div>
+
+<p-dialog [(visible)]="dialogVisible" [header]="'creditNotes.dialogTitle' | translate" [modal]="true" [style]="{width: '440px'}" [draggable]="false">
+    <div class="flex flex-col gap-4 mt-2">
+        <div>
+            <label class="block font-medium mb-1">{{ 'creditNotes.colMember' | translate }} <span class="text-red-500">*</span></label>
+            <p-select [options]="memberOptions()" [(ngModel)]="form.memberId" optionLabel="label" optionValue="value" [placeholder]="'creditNotes.selectMember' | translate" [filter]="true" styleClass="w-full" appendTo="body" />
+        </div>
+        <div>
+            <label class="block font-medium mb-1">{{ 'common.amount' | translate }} <span class="text-red-500">*</span></label>
+            <p-inputnumber [(ngModel)]="form.amount" [min]="0" [maxFractionDigits]="2" styleClass="w-full" inputStyleClass="w-full" />
+            <small class="text-muted-color">{{ 'creditNotes.amountHint' | translate }}</small>
+        </div>
+        <div>
+            <label class="block font-medium mb-1">{{ 'creditNotes.reason' | translate }}</label>
+            <input pInputText [(ngModel)]="form.reason" class="w-full" [placeholder]="'creditNotes.reasonPlaceholder' | translate" />
+        </div>
+    </div>
+    <ng-template #footer>
+        <p-button [label]="'common.cancel' | translate" icon="pi pi-times" [outlined]="true" (onClick)="dialogVisible = false" />
+        <p-button [label]="'creditNotes.issue' | translate" icon="pi pi-check" [loading]="saving()" (onClick)="save()" [disabled]="!canSave() || saving()" />
+    </ng-template>
+</p-dialog>

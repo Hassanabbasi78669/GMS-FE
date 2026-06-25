@@ -1,0 +1,38 @@
+{
+    "en": {
+        "billing": {
+            "title": "Auto-Renewals",
+            "subtitle": "Recurring billing runs for membership renewals",
+            "runNow": "Run now",
+            "runNowTooltip": "Process due renewals now",
+            "runConfirm": "Process all memberships that are due for renewal now?",
+            "runHeader": "Run billing now",
+            "runDoneDetail": "Processed {{processed}} • Renewed {{succeeded}} • Failed {{failed}}",
+            "runError": "Failed to run billing.",
+            "loadError": "Failed to load billing runs.",
+            "colTrigger": "Trigger",
+            "colProcessed": "Processed",
+            "colRenewed": "Renewed",
+            "colFailed": "Failed",
+            "colNotes": "Notes"
+        }
+    },
+    "ar": {
+        "billing": {
+            "title": "التجديد التلقائي",
+            "subtitle": "عمليات الفوترة المتكررة لتجديد العضويات",
+            "runNow": "تشغيل الآن",
+            "runNowTooltip": "معالجة التجديدات المستحقة الآن",
+            "runConfirm": "هل تريد معالجة جميع العضويات المستحقة للتجديد الآن؟",
+            "runHeader": "تشغيل الفوترة الآن",
+            "runDoneDetail": "تمت المعالجة {{processed}} • تم التجديد {{succeeded}} • فشل {{failed}}",
+            "runError": "فشل تشغيل الفوترة.",
+            "loadError": "فشل تحميل عمليات الفوترة.",
+            "colTrigger": "المُشغِّل",
+            "colProcessed": "تمت المعالجة",
+            "colRenewed": "تم التجديد",
+            "colFailed": "فشل",
+            "colNotes": "ملاحظات"
+        }
+    }
+}

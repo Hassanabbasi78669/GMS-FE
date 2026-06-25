@@ -1,0 +1,174 @@
+
+        <p-toast />
+        <p-confirmDialog />
+
+        <div class="card !p-0 overflow-hidden">
+            <div class="flex items-center justify-between gap-4 p-6"
+                style="background: linear-gradient(135deg, var(--p-primary-500), var(--p-primary-700)); color:#fff;">
+                <div class="flex items-center gap-4">
+                    <div class="w-12 h-12 rounded-2xl bg-white/20 flex items-center justify-center backdrop-blur">
+                        <i class="pi pi-building text-2xl"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-2xl font-bold m-0">{{ 'company.heading' | translate }}</h2>
+                        <span class="text-white/80 text-sm">{{ 'company.subtitle' | translate }}</span>
+                    </div>
+                </div>
+                <p-button [label]="'company.addCompany' | translate" icon="pi pi-plus" severity="contrast" (onClick)="openNew()" />
+            </div>
+            <div class="p-6">
+
+            <!-- Search -->
+            <p-iconfield class="mb-4">
+                <p-inputicon class="pi pi-search" />
+                <input pInputText type="text" [(ngModel)]="searchValue"
+                    (input)="dt.filterGlobal(searchValue, 'contains')"
+                    [placeholder]="'company.searchPlaceholder' | translate" class="w-full" />
+            </p-iconfield>
+
+            <!-- Table -->
+            <p-table #dt [value]="companies()" [loading]="loading()"
+                [globalFilterFields]="['companyName','email','city','country']"
+                [paginator]="true" [rows]="10" [rowsPerPageOptions]="[10,25,50]"
+                styleClass="p-datatable-gridlines" [tableStyle]="{'min-width': '60rem'}">
+
+                <ng-template #header>
+                    <tr>
+                        <th pSortableColumn="companyCode" style="width:10%">{{ 'company.code' | translate }} <p-sortIcon field="companyCode" /></th>
+                        <th pSortableColumn="companyName">{{ 'company.companyName' | translate }} <p-sortIcon field="companyName" /></th>
+                        <th pSortableColumn="email">{{ 'company.email' | translate }} <p-sortIcon field="email" /></th>
+                        <th pSortableColumn="city">{{ 'company.city' | translate }} <p-sortIcon field="city" /></th>
+                        <th style="width:8%">{{ 'company.branches' | translate }}</th>
+                        <th pSortableColumn="isActive" style="width:10%">{{ 'common.status' | translate }} <p-sortIcon field="isActive" /></th>
+                        <th style="width:12%">{{ 'common.actions' | translate }}</th>
+                    </tr>
+                </ng-template>
+
+                <ng-template #body let-company>
+                    <tr>
+                        <td><span class="font-mono text-sm font-semibold text-primary">{{company.companyCode}}</span></td>
+                        <td>
+                            <div class="flex items-center gap-2">
+                                @if (company.logo) {
+                                    <img [src]="company.logo" class="w-8 h-8 rounded-full object-cover" alt="" />
+                                } @else {
+                                    <div class="w-8 h-8 rounded-full bg-primary-100 flex items-center justify-center">
+                                        <i class="pi pi-building text-primary text-sm"></i>
+                                    </div>
+                                }
+                                <div>
+                                    <div class="font-semibold">{{company.companyName}}</div>
+                                    <div class="text-sm text-muted-color">{{company.website || '—'}}</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td>{{company.email || '—'}}</td>
+                        <td>{{company.city || '—'}}</td>
+                        <td class="text-center">
+                            <p-tag [value]="('company.branchCount' | translate:{ count: company.branchCount })"
+                                severity="secondary" />
+                        </td>
+                        <td>
+                            <p-tag [value]="(company.isActive ? 'company.active' : 'company.inactive') | translate"
+                                [severity]="company.isActive ? 'success' : 'danger'" />
+                        </td>
+                        <td>
+                            <div class="flex gap-2">
+                                <p-button icon="pi pi-pencil" [rounded]="true" [outlined]="true"
+                                    severity="info" size="small" (onClick)="editCompany(company)"
+                                    [pTooltip]="'common.edit' | translate" tooltipPosition="top" />
+                                <p-button [icon]="company.isActive ? 'pi pi-eye-slash' : 'pi pi-eye'"
+                                    [rounded]="true" [outlined]="true"
+                                    [severity]="company.isActive ? 'warn' : 'success'"
+                                    size="small" (onClick)="toggleStatus(company)"
+                                    [pTooltip]="(company.isActive ? 'company.deactivate' : 'company.activate') | translate" tooltipPosition="top" />
+                                <p-button icon="pi pi-trash" [rounded]="true" [outlined]="true"
+                                    severity="danger" size="small" (onClick)="confirmDelete(company)"
+                                    [pTooltip]="'common.delete' | translate" tooltipPosition="top" />
+                            </div>
+                        </td>
+                    </tr>
+                </ng-template>
+
+                <ng-template #emptymessage>
+                    <tr><td colspan="7" class="text-center py-8 text-muted-color">{{ 'company.noneFound' | translate }}</td></tr>
+                </ng-template>
+            </p-table>
+            </div>
+        </div>
+
+        <!-- Add / Edit Dialog -->
+        <p-dialog [(visible)]="dialogVisible" [header]="(isEditing ? 'company.editTitle' : 'company.newTitle') | translate"
+            [modal]="true" [style]="{width: '560px'}" [draggable]="false">
+
+            <div class="grid grid-cols-2 gap-4 mt-2">
+                <div class="col-span-2">
+                    <label class="block font-medium mb-1">{{ 'company.companyName' | translate }} <span class="text-red-500">*</span></label>
+                    <input pInputText [(ngModel)]="form.companyName" class="w-full" [placeholder]="'company.companyNamePlaceholder' | translate" />
+                    <small class="text-muted-color">{{ 'company.companyNameHint' | translate }}</small>
+                </div>
+                <div>
+                    <label class="block font-medium mb-1">{{ 'company.email' | translate }}</label>
+                    <input pInputText [(ngModel)]="form.email" type="email" class="w-full" placeholder="company@email.com" />
+                    <small class="text-muted-color">{{ 'company.emailHint' | translate }}</small>
+                </div>
+                <div>
+                    <label class="block font-medium mb-1">{{ 'company.phone' | translate }}</label>
+                    <input pInputText [(ngModel)]="form.phone" class="w-full" placeholder="03001234567" />
+                    <small class="text-muted-color">{{ 'company.phoneHint' | translate }}</small>
+                </div>
+                <div>
+                    <label class="block font-medium mb-1">{{ 'company.city' | translate }}</label>
+                    <input pInputText [(ngModel)]="form.city" class="w-full" placeholder="Lahore" />
+                    <small class="text-muted-color">{{ 'company.cityHint' | translate }}</small>
+                </div>
+                <div>
+                    <label class="block font-medium mb-1">{{ 'company.country' | translate }}</label>
+                    <input pInputText [(ngModel)]="form.country" class="w-full" placeholder="Pakistan" />
+                    <small class="text-muted-color">{{ 'company.countryHint' | translate }}</small>
+                </div>
+                <div class="col-span-2">
+                    <label class="block font-medium mb-1">{{ 'company.address' | translate }}</label>
+                    <input pInputText [(ngModel)]="form.address" class="w-full" [placeholder]="'company.addressPlaceholder' | translate" />
+                    <small class="text-muted-color">{{ 'company.addressHint' | translate }}</small>
+                </div>
+                <div>
+                    <label class="block font-medium mb-1">{{ 'company.website' | translate }}</label>
+                    <input pInputText [(ngModel)]="form.website" class="w-full" placeholder="www.gym.com" />
+                    <small class="text-muted-color">{{ 'company.websiteHint' | translate }}</small>
+                </div>
+                <div>
+                    <label class="block font-medium mb-1">{{ 'company.taxNumber' | translate }}</label>
+                    <input pInputText [(ngModel)]="form.taxNumber" class="w-full" placeholder="NTN-12345" />
+                    <small class="text-muted-color">{{ 'company.taxNumberHint' | translate }}</small>
+                </div>
+                <div>
+                    <label class="block font-medium mb-1">{{ 'company.currency' | translate }}</label>
+                    <p-select [(ngModel)]="form.currency" [options]="currencies()"
+                        optionLabel="label" optionValue="code" appendTo="body"
+                        [filter]="true" filterBy="label" styleClass="w-full"
+                        [placeholder]="'company.currencyPlaceholder' | translate" />
+                    <small class="text-muted-color">{{ 'company.currencyHint' | translate }}</small>
+                </div>
+                <div class="col-span-2 flex flex-wrap gap-8 mt-2">
+                    <app-image-upload [label]="'company.logoLabel' | translate" [size]="80"
+                        [url]="form.logo ?? null" (urlChange)="form.logo = $event ?? undefined" />
+                    <app-image-upload [label]="'company.imageLabel' | translate" [size]="80"
+                        [url]="form.image ?? null" (urlChange)="form.image = $event ?? undefined" />
+                </div>
+                <div class="col-span-2">
+                    <div class="flex items-center gap-3">
+                        <p-toggleswitch [(ngModel)]="form.isActive" />
+                        <span class="font-medium">{{ (form.isActive ? 'company.active' : 'company.inactive') | translate }}</span>
+                    </div>
+                    <small class="text-muted-color">{{ 'company.inactiveHint' | translate }}</small>
+                </div>
+            </div>
+
+            <ng-template #footer>
+                <p-button [label]="'common.cancel' | translate" icon="pi pi-times" [outlined]="true" (onClick)="closeDialog()" />
+                <p-button [label]="(isEditing ? 'company.update' : 'company.create2') | translate" icon="pi pi-check"
+                    [loading]="saving()" (onClick)="save()"
+                    [disabled]="!form.companyName || saving()" />
+            </ng-template>
+        </p-dialog>

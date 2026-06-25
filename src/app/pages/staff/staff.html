@@ -1,0 +1,234 @@
+<p-toast />
+<p-confirmDialog />
+
+<div class="card !p-0 overflow-hidden">
+    <div class="flex items-center justify-between gap-4 p-6"
+        style="background: linear-gradient(135deg, var(--p-primary-500), var(--p-primary-700)); color:#fff;">
+        <div class="flex items-center gap-4">
+            <div class="w-12 h-12 rounded-2xl bg-white/20 flex items-center justify-center backdrop-blur">
+                <i [class]="icon + ' text-2xl'"></i>
+            </div>
+            <div>
+                <h2 class="text-2xl font-bold m-0">{{ title }}</h2>
+                <span class="text-white/80 text-sm">{{ subtitle }}</span>
+            </div>
+        </div>
+        <span [pTooltip]="ctx.isSingleContext() ? '' : ('staff.selectSingleHint' | translate)" tooltipPosition="left">
+            <p-button [label]="addLabel" icon="pi pi-plus" severity="contrast"
+                [disabled]="!ctx.isSingleContext()" (onClick)="openNew()" />
+        </span>
+    </div>
+
+    <div class="p-6">
+        @if (!ctx.isSingleContext()) {
+            <div class="mb-4 flex items-center gap-2 text-sm bg-primary-50 text-primary rounded-xl px-4 py-3">
+                <i class="pi pi-info-circle"></i>
+                <span [innerHTML]="'staff.viewingContextBanner' | translate:{ label: ctx.label() }"></span>
+            </div>
+        }
+
+        <p-iconfield class="mb-4">
+            <p-inputicon class="pi pi-search" />
+            <input pInputText type="text" [(ngModel)]="searchValue" (ngModelChange)="onSearch($event)"
+                [placeholder]="'staff.searchPlaceholder' | translate" class="w-full" />
+        </p-iconfield>
+
+        <p-table #dt [value]="staff()" [loading]="loading()" [lazy]="true" (onLazyLoad)="load($event)"
+            [paginator]="true" [rows]="rows" [totalRecords]="total()" [rowsPerPageOptions]="[10,25,50]"
+            [showCurrentPageReport]="true"
+            [currentPageReportTemplate]="'staff.reportTemplate' | translate"
+            styleClass="p-datatable-gridlines" [tableStyle]="{'min-width': '70rem'}">
+
+            <ng-template #header>
+                <tr>
+                    <th pSortableColumn="firstName">{{ 'common.name' | translate }} <p-sortIcon field="firstName" /></th>
+                    <th pSortableColumn="staffCode" style="width:11%">{{ 'staff.code' | translate }} <p-sortIcon field="staffCode" /></th>
+                    @if (trainersOnly) {
+                        <th>{{ 'staff.specialization' | translate }}</th>
+                        <th style="width:9%" class="text-center">{{ 'staff.members' | translate }}</th>
+                    } @else {
+                        <th pSortableColumn="designation">{{ 'staff.designation' | translate }} <p-sortIcon field="designation" /></th>
+                        <th>{{ 'staff.phone' | translate }}</th>
+                    }
+                    <th pSortableColumn="status" style="width:9%">{{ 'common.status' | translate }} <p-sortIcon field="status" /></th>
+                    <th style="width:12%">{{ 'common.actions' | translate }}</th>
+                </tr>
+            </ng-template>
+
+            <ng-template #body let-s>
+                <tr class="cursor-pointer" (click)="openDetail(s)">
+                    <td>
+                        <div class="flex items-center gap-3">
+                            @if (s.profileImage) {
+                                <img [src]="s.profileImage" class="w-10 h-10 rounded-full object-cover" alt="" />
+                            } @else {
+                                <div class="w-10 h-10 rounded-full bg-primary-100 text-primary flex items-center justify-center font-semibold text-sm">{{ initials(s) }}</div>
+                            }
+                            <div>
+                                <div class="font-semibold">{{ s.firstName }} {{ s.lastName }}
+                                    @if (s.isTrainer && !trainersOnly) { <i class="pi pi-bolt text-primary text-xs ms-1" [pTooltip]="'staff.trainerTooltip' | translate"></i> }
+                                </div>
+                                <div class="text-sm text-muted-color">{{ s.email || s.phone || '—' }}</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td><span class="font-mono text-sm font-semibold text-primary">{{ s.staffCode }}</span></td>
+                    @if (trainersOnly) {
+                        <td>{{ s.specialization || '—' }}</td>
+                        <td class="text-center"><p-tag [value]="s.memberCount" severity="info" /></td>
+                    } @else {
+                        <td>{{ s.designation || '—' }}</td>
+                        <td>{{ s.phone || '—' }}</td>
+                    }
+                    <td><p-tag [value]="s.status" [severity]="statusSeverity(s.status)" /></td>
+                    <td>
+                        <div class="flex gap-2" (click)="$event.stopPropagation()">
+                            <p-button icon="pi pi-id-card" [rounded]="true" [outlined]="true" severity="secondary" size="small" (onClick)="openDetail(s)" [pTooltip]="'staff.hrProfile' | translate" tooltipPosition="top" />
+                            <p-button icon="pi pi-pencil" [rounded]="true" [outlined]="true" severity="info" size="small" (onClick)="editStaff(s)" [pTooltip]="'staff.quickEdit' | translate" tooltipPosition="top" />
+                            <p-button icon="pi pi-key" [rounded]="true" [outlined]="true" severity="help" size="small" (onClick)="openCreateLogin(s, $event)" [pTooltip]="'staff.createPortalLogin' | translate" tooltipPosition="top" />
+                            <p-button [icon]="s.isActive ? 'pi pi-eye-slash' : 'pi pi-eye'" [rounded]="true" [outlined]="true" [severity]="s.isActive ? 'warn' : 'success'" size="small" (onClick)="toggleStatus(s)" [pTooltip]="(s.isActive ? 'staff.deactivate' : 'staff.activate') | translate" tooltipPosition="top" />
+                            <p-button icon="pi pi-trash" [rounded]="true" [outlined]="true" severity="danger" size="small" (onClick)="confirmDelete(s)" [pTooltip]="'common.delete' | translate" tooltipPosition="top" />
+                        </div>
+                    </td>
+                </tr>
+            </ng-template>
+
+            <ng-template #emptymessage>
+                <tr><td colspan="6" class="text-center py-8 text-muted-color">{{ 'common.noData' | translate }}</td></tr>
+            </ng-template>
+        </p-table>
+    </div>
+</div>
+
+<!-- Add / Edit Dialog -->
+<p-dialog [(visible)]="dialogVisible" [header]="dialogHeader"
+    [modal]="true" [style]="{width: '780px'}" [draggable]="false">
+
+    <!-- Step indicator -->
+    <div class="flex items-center justify-between mb-6 mt-1">
+        @for (s of staffSteps; track s.n) {
+            <div class="flex items-center" [class.flex-1]="!$last">
+                <div class="flex flex-col items-center shrink-0">
+                    <div class="w-9 h-9 rounded-full flex items-center justify-center text-sm font-semibold border-2 transition-colors"
+                        [class.bg-primary]="step() >= s.n" [class.text-white]="step() >= s.n" [class.border-primary]="step() >= s.n"
+                        [class.border-surface-300]="step() < s.n" [class.text-muted-color]="step() < s.n">
+                        @if (step() > s.n) { <i class="pi pi-check text-xs"></i> } @else { {{ s.n }} }
+                    </div>
+                    <span class="text-xs mt-1" [class.text-primary]="step() === s.n" [class.text-muted-color]="step() !== s.n">{{ s.key | translate }}</span>
+                </div>
+                @if (!$last) { <div class="flex-1 h-0.5 mx-2 mb-5" [class.bg-primary]="step() > s.n" [class.bg-surface-200]="step() <= s.n"></div> }
+            </div>
+        }
+    </div>
+
+    @switch (step()) {
+        @case (1) {
+        <div class="flex flex-col gap-6">
+        <app-image-upload [label]="'staff.photo' | translate" [rounded]="true" [size]="84"
+            [url]="form.profileImage ?? null" (urlChange)="form.profileImage = $event" />
+
+        <div>
+            <h4 class="font-semibold mb-3 text-primary">{{ 'staff.stepPersonal' | translate }}</h4>
+            <div class="grid grid-cols-3 gap-4">
+                <div><label class="block font-medium mb-1">{{ 'staff.firstName' | translate }} <span class="text-red-500">*</span></label><input pInputText [(ngModel)]="form.firstName" class="w-full" /><small class="text-muted-color">{{ 'staff.firstNameHint' | translate }}</small></div>
+                <div><label class="block font-medium mb-1">{{ 'staff.lastName' | translate }} <span class="text-red-500">*</span></label><input pInputText [(ngModel)]="form.lastName" class="w-full" /><small class="text-muted-color">{{ 'staff.lastNameHint' | translate }}</small></div>
+                <div><label class="block font-medium mb-1">{{ 'staff.gender' | translate }}</label><p-select [options]="genders()" [(ngModel)]="form.gender" optionLabel="label" optionValue="value" styleClass="w-full" appendTo="body" /><small class="text-muted-color">{{ 'staff.genderHint' | translate }}</small></div>
+                <div><label class="block font-medium mb-1">{{ 'staff.dateOfBirth' | translate }}</label><input pInputText type="date" [(ngModel)]="dobStr" class="w-full" /><small class="text-muted-color">{{ 'staff.dateOfBirthHint' | translate }}</small></div>
+                <div><label class="block font-medium mb-1">{{ 'staff.cnic' | translate }}</label><input pInputText [(ngModel)]="form.cnic" class="w-full" /><small class="text-muted-color">{{ 'staff.cnicHint' | translate }}</small></div>
+                <div><label class="block font-medium mb-1">{{ 'staff.biometricId' | translate }}</label><input pInputText [(ngModel)]="form.biometricId" class="w-full" /><small class="text-muted-color">{{ 'staff.biometricIdHint' | translate }}</small></div>
+                <div><label class="block font-medium mb-1">{{ 'staff.city' | translate }}</label><input pInputText [(ngModel)]="form.city" class="w-full" /><small class="text-muted-color">{{ 'staff.cityHint' | translate }}</small></div>
+            </div>
+        </div>
+        </div>
+        }
+        @case (2) {
+        <div class="flex flex-col gap-6">
+        <div>
+            <h4 class="font-semibold mb-3 text-primary">{{ 'staff.stepContact' | translate }}</h4>
+            <div class="grid grid-cols-3 gap-4">
+                <div><label class="block font-medium mb-1">{{ 'staff.email' | translate }}</label><input pInputText type="email" [(ngModel)]="form.email" class="w-full" /><small class="text-muted-color">{{ 'staff.emailHint' | translate }}</small></div>
+                <div><label class="block font-medium mb-1">{{ 'staff.phone' | translate }}</label><input pInputText [(ngModel)]="form.phone" class="w-full" /><small class="text-muted-color">{{ 'staff.phoneHint' | translate }}</small></div>
+                <div class="col-span-1"><label class="block font-medium mb-1">{{ 'staff.address' | translate }}</label><input pInputText [(ngModel)]="form.address" class="w-full" /><small class="text-muted-color">{{ 'staff.addressHint' | translate }}</small></div>
+            </div>
+        </div>
+        </div>
+        }
+        @case (3) {
+        <div class="flex flex-col gap-6">
+        <div>
+            <h4 class="font-semibold mb-3 text-primary">{{ 'staff.job' | translate }}</h4>
+            <div class="grid grid-cols-3 gap-4">
+                <div><label class="block font-medium mb-1">{{ 'staff.designation' | translate }}</label><p-select [options]="designations()" [(ngModel)]="form.designation" [editable]="true" optionLabel="label" optionValue="value" [placeholder]="'staff.designationSelectType' | translate" styleClass="w-full" appendTo="body" /><small class="text-muted-color">{{ 'staff.designationHint' | translate }}</small></div>
+                <div><label class="block font-medium mb-1">{{ 'staff.department' | translate }}</label><input pInputText [(ngModel)]="form.department" class="w-full" /><small class="text-muted-color">{{ 'staff.departmentHint' | translate }}</small></div>
+                <div><label class="block font-medium mb-1">{{ 'staff.joinDate' | translate }}</label><input pInputText type="date" [(ngModel)]="joinStr" class="w-full" /><small class="text-muted-color">{{ 'staff.joinDateHint' | translate }}</small></div>
+                <div><label class="block font-medium mb-1">{{ 'staff.salary' | translate }}</label><p-inputnumber [(ngModel)]="form.salary" [min]="0" [maxFractionDigits]="2" styleClass="w-full" inputStyleClass="w-full" /><small class="text-muted-color">{{ 'staff.salaryHint' | translate }}</small></div>
+                <div><label class="block font-medium mb-1">{{ 'common.status' | translate }}</label><p-select [options]="statuses()" [(ngModel)]="form.status" optionLabel="label" optionValue="value" styleClass="w-full" appendTo="body" /><small class="text-muted-color">{{ 'staff.statusHint' | translate }}</small></div>
+                <div>
+                    <label class="block font-medium mb-1">{{ 'staff.loginUser' | translate }}</label>
+                    <p-select [options]="userOptions()" [(ngModel)]="form.userId" optionLabel="label" optionValue="value" [placeholder]="'staff.loginUserPlaceholder' | translate" [filter]="true" [showClear]="true" styleClass="w-full" appendTo="body" />
+                    <small class="text-muted-color">{{ 'staff.loginUserHint' | translate }}</small>
+                </div>
+            </div>
+        </div>
+
+        <div>
+            <div class="flex items-center gap-3 mb-3">
+                <p-toggleswitch [(ngModel)]="form.isTrainer" />
+                <span class="font-semibold text-primary">{{ 'staff.isTrainerToggle' | translate }}</span>
+            </div>
+            @if (form.isTrainer) {
+                <div class="grid grid-cols-2 gap-4">
+                    <div><label class="block font-medium mb-1">{{ 'staff.specialization' | translate }}</label><input pInputText [(ngModel)]="form.specialization" class="w-full" [placeholder]="'staff.specializationPlaceholder' | translate" /><small class="text-muted-color">{{ 'staff.specializationHint' | translate }}</small></div>
+                    <div><label class="block font-medium mb-1">{{ 'staff.certifications' | translate }}</label><input pInputText [(ngModel)]="form.certifications" class="w-full" /><small class="text-muted-color">{{ 'staff.certificationsHint' | translate }}</small></div>
+                    <div>
+                        <label class="block font-medium mb-1">{{ 'staff.personalTrainingFee' | translate }}</label>
+                        <p-inputnumber [(ngModel)]="form.trainerFee" [min]="0" [maxFractionDigits]="2" styleClass="w-full" inputStyleClass="w-full" [placeholder]="'staff.personalTrainingFeePlaceholder' | translate" />
+                        <small class="text-muted-color">{{ 'staff.personalTrainingFeeHint' | translate }}</small>
+                    </div>
+                    <div>
+                        <label class="block font-medium mb-1">{{ 'staff.feeBilling' | translate }}</label>
+                        <p-select [options]="feeTypes()" [(ngModel)]="form.trainerFeeType" optionLabel="label" optionValue="value" [placeholder]="'staff.feeBillingPlaceholder' | translate" styleClass="w-full" appendTo="body" />
+                        <small class="text-muted-color">{{ 'staff.feeBillingHint' | translate }}</small>
+                    </div>
+                </div>
+                <p class="text-sm text-muted-color mt-2 mb-0">{{ 'staff.trainerFeeNote' | translate }}</p>
+            }
+        </div>
+
+        <div><label class="block font-medium mb-1">{{ 'staff.notes' | translate }}</label><textarea pTextarea [(ngModel)]="form.notes" rows="2" class="w-full"></textarea><small class="text-muted-color">{{ 'staff.notesHint' | translate }}</small></div>
+        </div>
+        }
+    }
+
+    <ng-template #footer>
+        <p-button [label]="'common.cancel' | translate" icon="pi pi-times" [text]="true" (onClick)="dialogVisible = false" />
+        @if (step() > 1) {
+            <p-button [label]="'common.back' | translate" icon="pi pi-arrow-left" [outlined]="true" (onClick)="prevStep()" />
+        }
+        @if (step() < staffSteps.length) {
+            <p-button [label]="'staff.next' | translate" icon="pi pi-arrow-right" iconPos="right" (onClick)="nextStep()" [disabled]="step() === 1 && !canSave()" />
+        } @else {
+            <p-button [label]="(isEditing ? 'common.update' : 'common.create') | translate" icon="pi pi-check" [loading]="saving()" (onClick)="save()" [disabled]="!canSave() || saving()" />
+        }
+    </ng-template>
+</p-dialog>
+
+<!-- Create Portal Login -->
+<p-dialog [(visible)]="loginDialogVisible" [header]="'staff.createPortalLoginTitle' | translate:{ name: loginStaffName }" [modal]="true" [style]="{width: '420px'}" [draggable]="false">
+    <div class="flex flex-col gap-4 mt-2">
+        <div>
+            <label class="block font-medium mb-1">{{ 'staff.loginEmail' | translate }} <span class="text-red-500">*</span></label>
+            <input pInputText [(ngModel)]="loginEmail" class="w-full" [placeholder]="'staff.loginEmailPlaceholder' | translate" />
+            <small class="text-muted-color">{{ 'staff.loginEmailHint' | translate }}</small>
+        </div>
+        <div>
+            <label class="block font-medium mb-1">{{ 'staff.password' | translate }} <span class="text-red-500">*</span></label>
+            <input pInputText type="password" [(ngModel)]="loginPassword" class="w-full" [placeholder]="'staff.passwordPlaceholder' | translate" />
+            <small class="text-muted-color">{{ 'staff.passwordHint' | translate }}</small>
+        </div>
+    </div>
+    <ng-template #footer>
+        <p-button [label]="'common.cancel' | translate" icon="pi pi-times" [outlined]="true" (onClick)="loginDialogVisible = false" />
+        <p-button [label]="'staff.createLogin' | translate" icon="pi pi-check" [loading]="loginSaving" (onClick)="saveLogin()" [disabled]="!loginEmail || !loginPassword || loginSaving" />
+    </ng-template>
+</p-dialog>

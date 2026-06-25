@@ -1,0 +1,90 @@
+<p-toast />
+
+<div class="card !p-0 overflow-hidden">
+    <div class="flex items-center justify-between gap-4 p-6"
+        style="background: linear-gradient(135deg, var(--p-primary-500), var(--p-primary-700)); color:#fff;">
+        <div class="flex items-center gap-4">
+            <div class="w-12 h-12 rounded-2xl bg-white/20 flex items-center justify-center backdrop-blur">
+                <i class="pi pi-history text-2xl"></i>
+            </div>
+            <div>
+                <h2 class="text-2xl font-bold m-0">{{ 'audit.title' | translate }}</h2>
+                <span class="text-white/80 text-sm">{{ 'audit.subtitle' | translate }}</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="p-6">
+        <div class="flex gap-3 mb-4 flex-wrap items-end">
+            <p-iconfield class="flex-1 min-w-48">
+                <p-inputicon class="pi pi-search" />
+                <input pInputText type="text" [(ngModel)]="searchValue" (ngModelChange)="onSearch($event)" [placeholder]="'audit.searchPlaceholder' | translate" class="w-full" />
+            </p-iconfield>
+            <p-select [options]="actions" [(ngModel)]="actionFilter" (onChange)="onFilter()" optionLabel="label" optionValue="value" styleClass="w-40" appendTo="body" />
+            <p-select [options]="entities()" [(ngModel)]="entityFilter" (onChange)="onFilter()" optionLabel="label" optionValue="value" [filter]="true" styleClass="w-52" appendTo="body" />
+            <div>
+                <label class="block text-xs text-muted-color mb-1">{{ 'audit.from' | translate }}</label>
+                <input pInputText type="date" [(ngModel)]="fromStr" (ngModelChange)="onFilter()" class="text-sm" />
+            </div>
+            <div>
+                <label class="block text-xs text-muted-color mb-1">{{ 'audit.to' | translate }}</label>
+                <input pInputText type="date" [(ngModel)]="toStr" (ngModelChange)="onFilter()" class="text-sm" />
+            </div>
+        </div>
+
+        <p-table #dt [value]="logs()" [loading]="loading()" [lazy]="true" (onLazyLoad)="load($event)"
+            [paginator]="true" [rows]="rows" [totalRecords]="total()" [rowsPerPageOptions]="[15,30,50]"
+            [showCurrentPageReport]="true"
+            currentPageReportTemplate="Showing {first} to {last} of {totalRecords} entries"
+            styleClass="p-datatable-gridlines" [tableStyle]="{'min-width': '70rem'}">
+
+            <ng-template #header>
+                <tr>
+                    <th style="width:9rem">{{ 'audit.when' | translate }}</th><th>{{ 'audit.user' | translate }}</th><th>{{ 'audit.action' | translate }}</th><th>{{ 'audit.entity' | translate }}</th><th>{{ 'audit.record' | translate }}</th><th>{{ 'audit.changes' | translate }}</th><th style="width:4rem"></th>
+                </tr>
+            </ng-template>
+
+            <ng-template #body let-l>
+                <tr>
+                    <td class="text-sm">{{ l.timestamp | date:'short' }}</td>
+                    <td class="text-sm">{{ l.userName || ('#' + (l.userId || '—')) }}</td>
+                    <td><p-tag [value]="l.action" [severity]="actionSeverity(l.action)" /></td>
+                    <td class="font-medium">{{ prettyEntity(l.entityName) }}</td>
+                    <td class="font-mono text-xs">{{ l.entityId || '—' }}</td>
+                    <td class="text-xs text-muted-color max-w-md truncate">{{ l.changes || '—' }}</td>
+                    <td>
+                        @if (l.changes) {
+                            <p-button icon="pi pi-eye" [rounded]="true" [text]="true" size="small" (onClick)="view(l)" [pTooltip]="'audit.view' | translate" tooltipPosition="left" />
+                        }
+                    </td>
+                </tr>
+            </ng-template>
+
+            <ng-template #emptymessage>
+                <tr><td colspan="7" class="text-center py-8 text-muted-color">{{ 'audit.empty' | translate }}</td></tr>
+            </ng-template>
+        </p-table>
+    </div>
+</div>
+
+<!-- Detail -->
+<p-dialog [(visible)]="detailVisible" [header]="'audit.detailTitle' | translate" [modal]="true" [style]="{width: '560px'}" [draggable]="false">
+    @if (selected; as l) {
+        <div class="flex flex-col gap-2 text-sm">
+            <div class="flex justify-between"><span class="text-muted-color">{{ 'audit.when' | translate }}</span><span>{{ l.timestamp | date:'medium' }}</span></div>
+            <div class="flex justify-between"><span class="text-muted-color">{{ 'audit.user' | translate }}</span><span>{{ l.userName || ('#' + (l.userId || '—')) }}</span></div>
+            <div class="flex justify-between"><span class="text-muted-color">{{ 'audit.action' | translate }}</span><p-tag [value]="l.action" [severity]="actionSeverity(l.action)" /></div>
+            <div class="flex justify-between"><span class="text-muted-color">{{ 'audit.entity' | translate }}</span><span>{{ prettyEntity(l.entityName) }} #{{ l.entityId }}</span></div>
+            <div class="flex justify-between"><span class="text-muted-color">{{ 'audit.ip' | translate }}</span><span>{{ l.ipAddress || '—' }}</span></div>
+            <div class="mt-2">
+                <div class="text-muted-color mb-1">{{ 'audit.changes' | translate }}</div>
+                <ul class="list-disc ps-5">
+                    @for (c of (l.changes || '').split('; '); track c) { <li class="break-words">{{ c }}</li> }
+                </ul>
+            </div>
+        </div>
+    }
+    <ng-template #footer>
+        <p-button [label]="'common.close' | translate" icon="pi pi-times" [outlined]="true" (onClick)="detailVisible = false" />
+    </ng-template>
+</p-dialog>

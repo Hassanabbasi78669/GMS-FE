@@ -1,0 +1,138 @@
+<p-toast />
+<p-confirmDialog />
+
+<div class="card !p-0 overflow-hidden">
+    <div class="flex items-center justify-between gap-4 p-6"
+        style="background: linear-gradient(135deg, var(--p-primary-500), var(--p-primary-700)); color:#fff;">
+        <div class="flex items-center gap-4">
+            <div class="w-12 h-12 rounded-2xl bg-white/20 flex items-center justify-center backdrop-blur">
+                <i class="pi pi-list-check text-2xl"></i>
+            </div>
+            <div>
+                <h2 class="text-2xl font-bold m-0">{{ 'features.title' | translate }}</h2>
+                <span class="text-white/80 text-sm">{{ 'features.subtitle' | translate }}</span>
+            </div>
+        </div>
+        <p-button [label]="'features.add' | translate" icon="pi pi-plus" severity="contrast" (onClick)="openNew()" />
+    </div>
+
+    <div class="p-6">
+        <p-iconfield class="mb-4">
+            <p-inputicon class="pi pi-search" />
+            <input pInputText type="text" [(ngModel)]="searchValue"
+                (ngModelChange)="onSearch($event)"
+                [placeholder]="'features.searchPh' | translate" class="w-full" />
+        </p-iconfield>
+
+        <p-table #dt [value]="features()" [loading]="loading()"
+            [lazy]="true" (onLazyLoad)="load($event)"
+            [paginator]="true" [rows]="rows" [totalRecords]="total()"
+            [rowsPerPageOptions]="[10,25,50]"
+            [showCurrentPageReport]="true"
+            [currentPageReportTemplate]="'features.pageReport' | translate"
+            styleClass="p-datatable-gridlines" [tableStyle]="{'min-width': '52rem'}">
+
+            <ng-template #header>
+                <tr>
+                    <th pSortableColumn="featureName">{{ 'features.colFeature' | translate }} <p-sortIcon field="featureName" /></th>
+                    <th>{{ 'features.colDescription' | translate }}</th>
+                    <th>{{ 'features.colCompany' | translate }}</th>
+                    <th pSortableColumn="isActive" style="width:10%">{{ 'common.status' | translate }} <p-sortIcon field="isActive" /></th>
+                    <th style="width:12%">{{ 'common.actions' | translate }}</th>
+                </tr>
+            </ng-template>
+
+            <ng-template #body let-feature>
+                <tr>
+                    <td>
+                        <div class="flex items-center gap-2">
+                            <div class="w-9 h-9 rounded-xl bg-primary-100 flex items-center justify-center">
+                                <i [class]="(feature.icon || 'pi pi-check') + ' text-primary text-sm'"></i>
+                            </div>
+                            <span class="font-semibold">{{feature.featureName}}</span>
+                        </div>
+                    </td>
+                    <td class="text-muted-color">{{feature.description || '—'}}</td>
+                    <td>{{feature.companyName || '—'}}</td>
+                    <td>
+                        <p-tag [value]="(feature.isActive ? 'features.active' : 'features.inactive') | translate"
+                            [severity]="feature.isActive ? 'success' : 'danger'" />
+                    </td>
+                    <td>
+                        <div class="flex gap-2">
+                            <p-button icon="pi pi-pencil" [rounded]="true" [outlined]="true"
+                                severity="info" size="small" (onClick)="editFeature(feature)"
+                                [pTooltip]="'common.edit' | translate" tooltipPosition="top" />
+                            <p-button [icon]="feature.isActive ? 'pi pi-eye-slash' : 'pi pi-eye'"
+                                [rounded]="true" [outlined]="true"
+                                [severity]="feature.isActive ? 'warn' : 'success'"
+                                size="small" (onClick)="toggleStatus(feature)"
+                                [pTooltip]="(feature.isActive ? 'features.deactivate' : 'features.activate') | translate" tooltipPosition="top" />
+                            <p-button icon="pi pi-trash" [rounded]="true" [outlined]="true"
+                                severity="danger" size="small" (onClick)="confirmDelete(feature)"
+                                [pTooltip]="'common.delete' | translate" tooltipPosition="top" />
+                        </div>
+                    </td>
+                </tr>
+            </ng-template>
+
+            <ng-template #emptymessage>
+                <tr><td colspan="5" class="text-center py-8 text-muted-color">{{ 'features.empty' | translate }}</td></tr>
+            </ng-template>
+        </p-table>
+    </div>
+</div>
+
+<!-- Add / Edit Dialog -->
+<p-dialog [(visible)]="dialogVisible" [header]="(isEditing ? 'features.editTitle' : 'features.newTitle') | translate"
+    [modal]="true" [style]="{width: '480px'}" [draggable]="false">
+
+    <div class="flex flex-col gap-4 mt-2">
+        <div>
+            <label class="block font-medium mb-2">
+                {{ (isEditing ? 'features.company' : 'features.companies') | translate }} <span class="text-red-500">*</span>
+            </label>
+            @if (isEditing) {
+                <p-select [options]="companyOptions()" [(ngModel)]="form.companyId"
+                    [placeholder]="'features.selectCompany' | translate" optionLabel="label" optionValue="value"
+                    [filter]="true" styleClass="w-full" appendTo="body" />
+                <small class="text-muted-color">{{ 'features.companyHint' | translate }}</small>
+            } @else {
+                <p-multiselect [options]="companyOptions()" [(ngModel)]="createCompanyIds"
+                    [placeholder]="'features.selectCompanies' | translate" optionLabel="label" optionValue="value"
+                    [filter]="true" display="chip" styleClass="w-full" appendTo="body" />
+                <small class="text-muted-color">{{ 'features.companiesHint' | translate }}</small>
+            }
+        </div>
+        <div>
+            <label class="block font-medium mb-1">{{ 'features.featureName' | translate }} <span class="text-red-500">*</span></label>
+            <input pInputText [(ngModel)]="form.featureName" class="w-full" [placeholder]="'features.featureNamePh' | translate" />
+            <small class="text-muted-color">{{ 'features.featureNameHint' | translate }}</small>
+        </div>
+        <div>
+            <label class="block font-medium mb-1">{{ 'features.colDescription' | translate }}</label>
+            <input pInputText [(ngModel)]="form.description" class="w-full" [placeholder]="'features.descriptionPh' | translate" />
+            <small class="text-muted-color">{{ 'features.descriptionHint' | translate }}</small>
+        </div>
+        <div>
+            <label class="block font-medium mb-1">{{ 'features.icon' | translate }}</label>
+            <div class="flex items-center gap-3">
+                <span class="w-10 h-10 rounded-xl bg-primary-100 flex items-center justify-center shrink-0">
+                    <i [class]="(form.icon || 'pi pi-check') + ' text-primary'"></i>
+                </span>
+                <input pInputText [(ngModel)]="form.icon" class="w-full" placeholder="pi pi-check" />
+            </div>
+            <small class="text-muted-color">{{ 'features.iconHint' | translate }}</small>
+        </div>
+        <div class="flex items-center gap-3">
+            <p-toggleswitch [(ngModel)]="form.isActive" />
+            <span class="font-medium">{{ (form.isActive ? 'features.active' : 'features.inactive') | translate }}</span>
+        </div>
+    </div>
+
+    <ng-template #footer>
+        <p-button [label]="'common.cancel' | translate" icon="pi pi-times" [outlined]="true" (onClick)="dialogVisible = false" />
+        <p-button [label]="(isEditing ? 'features.update' : 'features.create') | translate" icon="pi pi-check"
+            [loading]="saving()" (onClick)="save()" [disabled]="!canSave() || saving()" />
+    </ng-template>
+</p-dialog>

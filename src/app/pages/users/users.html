@@ -1,0 +1,241 @@
+        <p-toast />
+        <p-confirmDialog />
+
+        <div class="card !p-0 overflow-hidden">
+            <!-- Modern gradient header -->
+            <div class="flex items-center justify-between gap-4 p-6"
+                style="background: linear-gradient(135deg, var(--p-primary-500), var(--p-primary-700)); color:#fff;">
+                <div class="flex items-center gap-4">
+                    <div class="w-12 h-12 rounded-2xl bg-white/20 flex items-center justify-center backdrop-blur">
+                        <i class="pi pi-users text-2xl"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-2xl font-bold m-0">{{ 'users.heading' | translate }}</h2>
+                        <span class="text-white/80 text-sm">{{ 'users.subtitle' | translate }}</span>
+                    </div>
+                </div>
+                <p-button [label]="'users.addUser' | translate" icon="pi pi-plus" severity="contrast" (onClick)="openNew()" />
+            </div>
+
+            <div class="p-6">
+                <p-iconfield class="mb-4">
+                    <p-inputicon class="pi pi-search" />
+                    <input pInputText type="text" [(ngModel)]="searchValue"
+                        (ngModelChange)="onSearch($event)"
+                        [placeholder]="'users.searchPlaceholder' | translate" class="w-full" />
+                </p-iconfield>
+
+                <p-table #dt [value]="users()" [loading]="loading()"
+                    [lazy]="true" (onLazyLoad)="load($event)"
+                    [paginator]="true" [rows]="rows" [totalRecords]="total()"
+                    [rowsPerPageOptions]="[10,25,50]"
+                    [showCurrentPageReport]="true"
+                    [currentPageReportTemplate]="'users.pageReport' | translate"
+                    styleClass="p-datatable-gridlines" [tableStyle]="{'min-width': '72rem'}">
+
+                    <ng-template #header>
+                        <tr>
+                            <th pSortableColumn="firstName">{{ 'users.user' | translate }} <p-sortIcon field="firstName" /></th>
+                            <th pSortableColumn="userType" style="width:10%">{{ 'users.type' | translate }} <p-sortIcon field="userType" /></th>
+                            <th>{{ 'users.roles' | translate }}</th>
+                            <th>{{ 'users.companies' | translate }}</th>
+                            <th>{{ 'users.branches' | translate }}</th>
+                            <th pSortableColumn="isActive" style="width:9%">{{ 'common.status' | translate }} <p-sortIcon field="isActive" /></th>
+                            <th style="width:13%">{{ 'common.actions' | translate }}</th>
+                        </tr>
+                    </ng-template>
+
+                    <ng-template #body let-user>
+                        <tr>
+                            <td>
+                                <div class="flex items-center gap-3">
+                                    @if (user.profileImage) {
+                                        <img [src]="user.profileImage" class="w-10 h-10 rounded-full object-cover" alt="" />
+                                    } @else {
+                                        <div class="w-10 h-10 rounded-full flex items-center justify-center text-white font-semibold text-sm"
+                                            [style.background]="avatarColor(user)">
+                                            {{ initials(user) }}
+                                        </div>
+                                    }
+                                    <div>
+                                        <div class="font-semibold">{{ user.fullName }}</div>
+                                        <div class="text-sm text-muted-color">{{ user.email }}</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td><p-tag [value]="user.userType" [severity]="typeSeverity(user.userType)" /></td>
+                            <td>
+                                <div class="flex flex-wrap gap-1">
+                                    @for (r of user.roles.slice(0,2); track r) {
+                                        <p-tag [value]="r" severity="secondary" />
+                                    }
+                                    @if (user.roles.length > 2) {
+                                        <p-tag [value]="'+' + (user.roles.length - 2)" severity="secondary" />
+                                    }
+                                    @if (!user.roles.length) { <span class="text-muted-color">—</span> }
+                                </div>
+                            </td>
+                            <td>
+                                @if (user.companyNames.length) {
+                                    <span class="font-medium">{{ user.companyNames[0] }}</span>
+                                    @if (user.companyNames.length > 1) {
+                                        <span class="text-primary text-sm font-semibold"> +{{ user.companyNames.length - 1 }}</span>
+                                    }
+                                } @else { <span class="text-muted-color">—</span> }
+                            </td>
+                            <td>
+                                @if (user.branchNames.length) {
+                                    <span class="font-medium">{{ user.branchNames[0] }}</span>
+                                    @if (user.branchNames.length > 1) {
+                                        <span class="text-primary text-sm font-semibold"> +{{ user.branchNames.length - 1 }}</span>
+                                    }
+                                } @else { <span class="text-muted-color">—</span> }
+                            </td>
+                            <td>
+                                <p-tag [value]="(user.isActive ? 'users.active' : 'users.inactive') | translate"
+                                    [severity]="user.isActive ? 'success' : 'danger'" />
+                            </td>
+                            <td>
+                                <div class="flex gap-2">
+                                    <p-button icon="pi pi-pencil" [rounded]="true" [outlined]="true"
+                                        severity="info" size="small" (onClick)="editUser(user)"
+                                        [pTooltip]="'common.edit' | translate" tooltipPosition="top" />
+                                    <p-button icon="pi pi-key" [rounded]="true" [outlined]="true"
+                                        severity="help" size="small" (onClick)="openPassword(user)"
+                                        [pTooltip]="'users.changePassword' | translate" tooltipPosition="top" />
+                                    <p-button [icon]="user.isActive ? 'pi pi-eye-slash' : 'pi pi-eye'"
+                                        [rounded]="true" [outlined]="true"
+                                        [severity]="user.isActive ? 'warn' : 'success'"
+                                        size="small" (onClick)="toggleStatus(user)"
+                                        [pTooltip]="(user.isActive ? 'users.deactivate' : 'users.activate') | translate" tooltipPosition="top" />
+                                    <p-button icon="pi pi-trash" [rounded]="true" [outlined]="true"
+                                        severity="danger" size="small" (onClick)="confirmDelete(user)"
+                                        [pTooltip]="'common.delete' | translate" tooltipPosition="top" />
+                                </div>
+                            </td>
+                        </tr>
+                    </ng-template>
+
+                    <ng-template #emptymessage>
+                        <tr><td colspan="7" class="text-center py-8 text-muted-color">{{ 'users.noneFound' | translate }}</td></tr>
+                    </ng-template>
+                </p-table>
+            </div>
+        </div>
+
+        <!-- Add / Edit Dialog -->
+        <p-dialog [(visible)]="dialogVisible" [header]="isEditing ? 'Edit User' : 'New User'"
+            [modal]="true" [style]="{width: '760px'}" [draggable]="false">
+
+            <div class="flex flex-col gap-5 mt-2">
+                <app-image-upload label="Profile Photo" [rounded]="true" [size]="84"
+                    [url]="form.profileImage ?? null" (urlChange)="form.profileImage = $event" />
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block font-medium mb-1">First Name <span class="text-red-500">*</span></label>
+                        <input pInputText [(ngModel)]="form.firstName" class="w-full" placeholder="First name" />
+                        <small class="text-muted-color">User's given name.</small>
+                    </div>
+                    <div>
+                        <label class="block font-medium mb-1">Last Name <span class="text-red-500">*</span></label>
+                        <input pInputText [(ngModel)]="form.lastName" class="w-full" placeholder="Last name" />
+                        <small class="text-muted-color">User's family name.</small>
+                    </div>
+                    <div>
+                        <label class="block font-medium mb-1">Email <span class="text-red-500">*</span></label>
+                        <input pInputText [(ngModel)]="form.email" type="email" class="w-full" placeholder="user@email.com" />
+                        <small class="text-muted-color">Used as the login username and for notifications.</small>
+                    </div>
+                    <div>
+                        <label class="block font-medium mb-1">Phone</label>
+                        <input pInputText [(ngModel)]="form.phone" class="w-full" placeholder="03001234567" />
+                        <small class="text-muted-color">Optional contact number for this user.</small>
+                    </div>
+                    <div>
+                        <label class="block font-medium mb-1">User Type <span class="text-red-500">*</span></label>
+                        <p-select [options]="userTypes" [(ngModel)]="form.userType" optionLabel="label" optionValue="value"
+                            placeholder="Select type" styleClass="w-full" appendTo="body" />
+                        <small class="text-muted-color">Determines the user's overall access level.</small>
+                    </div>
+                    @if (!isEditing) {
+                        <div>
+                            <label class="block font-medium mb-1">Password <span class="text-red-500">*</span></label>
+                            <input pInputText type="password" [(ngModel)]="createPassword" class="w-full" placeholder="Min 6 characters" />
+                            <small class="text-muted-color">Initial login password; user can change it later.</small>
+                        </div>
+                    }
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="col-span-2">
+                        <label class="block font-medium mb-1">Companies (access)</label>
+                        <p-multiselect [options]="companyOptions()" [(ngModel)]="form.companyIds"
+                            (onChange)="onCompaniesChange()" optionLabel="label" optionValue="value"
+                            [filter]="true" placeholder="Select companies" display="chip"
+                            styleClass="w-full" appendTo="body" />
+                        <small class="text-muted-color">Companies this user is allowed to access.</small>
+                    </div>
+                    <div class="col-span-2">
+                        <label class="block font-medium mb-1">Branches (access)</label>
+                        <p-multiselect [options]="filteredBranchOptions()" [(ngModel)]="form.branchIds"
+                            optionLabel="label" optionValue="value" [filter]="true"
+                            placeholder="Select branches" display="chip" styleClass="w-full" appendTo="body"
+                            [emptyMessage]="form.companyIds.length ? 'No branches' : 'Select a company first'" />
+                        <small class="text-muted-color">Branches within those companies the user can access.</small>
+                    </div>
+                    <div class="col-span-2">
+                        <label class="block font-medium mb-1">Roles</label>
+                        <p-multiselect [options]="roleOptions()" [(ngModel)]="form.roleIds"
+                            optionLabel="label" optionValue="value" [filter]="true"
+                            placeholder="Assign roles" display="chip" styleClass="w-full" appendTo="body" />
+                        <small class="text-muted-color">Roles that grant this user their permissions.</small>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="flex items-center gap-3">
+                        <p-toggleswitch [(ngModel)]="form.isActive" />
+                        <span class="font-medium">{{ form.isActive ? 'Active' : 'Inactive' }}</span>
+                    </div>
+                    <small class="text-muted-color">Inactive users cannot sign in.</small>
+                </div>
+            </div>
+
+            <ng-template #footer>
+                <p-button label="Cancel" icon="pi pi-times" [outlined]="true" (onClick)="dialogVisible = false" />
+                <p-button [label]="isEditing ? 'Update' : 'Create'" icon="pi pi-check"
+                    [loading]="saving()" (onClick)="save()" [disabled]="!canSave() || saving()" />
+            </ng-template>
+        </p-dialog>
+
+        <!-- Change Password Dialog -->
+        <p-dialog [(visible)]="pwdDialogVisible" header="Change Password" [modal]="true"
+            [style]="{width: '420px'}" [draggable]="false">
+            <div class="flex flex-col gap-4 mt-2">
+                <div class="text-sm text-muted-color">For <b>{{ pwdUserName }}</b></div>
+                <div>
+                    <label class="block font-medium mb-1">Current Password <span class="text-red-500">*</span></label>
+                    <input pInputText type="password" [(ngModel)]="currentPassword" class="w-full" placeholder="Enter current password" />
+                    <small class="text-muted-color">Verifies it's really you before changing.</small>
+                </div>
+                <div>
+                    <label class="block font-medium mb-1">New Password <span class="text-red-500">*</span></label>
+                    <input pInputText type="password" [(ngModel)]="newPassword" class="w-full" placeholder="Min 6 characters" />
+                    <small class="text-muted-color">At least 6 characters; choose something secure.</small>
+                </div>
+                <div>
+                    <label class="block font-medium mb-1">Confirm Password <span class="text-red-500">*</span></label>
+                    <input pInputText type="password" [(ngModel)]="confirmPassword" class="w-full" placeholder="Re-enter new password" />
+                    <small class="text-muted-color">Re-enter the new password to confirm.</small>
+                </div>
+                @if (newPassword && confirmPassword && newPassword !== confirmPassword) {
+                    <small class="text-red-500">New passwords do not match.</small>
+                }
+            </div>
+            <ng-template #footer>
+                <p-button label="Cancel" icon="pi pi-times" [outlined]="true" (onClick)="pwdDialogVisible = false" />
+                <p-button label="Update" icon="pi pi-check" [loading]="saving()" (onClick)="savePassword()"
+                    [disabled]="!currentPassword || !newPassword || newPassword !== confirmPassword || saving()" />
+            </ng-template>
+        </p-dialog>

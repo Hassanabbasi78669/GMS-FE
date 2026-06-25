@@ -1,0 +1,107 @@
+@if (data(); as d) {
+    <!-- KPI cards -->
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
+        <div class="card !mb-0">
+            <div class="flex items-center justify-between">
+                <span class="text-muted-color text-sm">{{ 'dashboard.todayRevenue' | translate }}</span>
+                <i class="pi pi-wallet text-primary"></i>
+            </div>
+            <div class="text-2xl font-bold mt-2 text-green-600">{{ d.todayRevenue | money }}</div>
+            <div class="text-xs text-muted-color mt-1">{{ 'dashboard.thisMonth' | translate }}: {{ d.monthRevenue | money }}</div>
+        </div>
+        <div class="card !mb-0">
+            <div class="flex items-center justify-between">
+                <span class="text-muted-color text-sm">{{ 'dashboard.outstandingDues' | translate }}</span>
+                <i class="pi pi-exclamation-circle text-red-500"></i>
+            </div>
+            <div class="text-2xl font-bold mt-2 text-red-500">{{ d.outstandingDues | money }}</div>
+            <div class="text-xs text-muted-color mt-1">{{ 'dashboard.acrossMembers' | translate }}</div>
+        </div>
+        <div class="card !mb-0">
+            <div class="flex items-center justify-between">
+                <span class="text-muted-color text-sm">{{ 'dashboard.activeMembers' | translate }}</span>
+                <i class="pi pi-users text-primary"></i>
+            </div>
+            <div class="text-2xl font-bold mt-2">{{ d.activeMembers }}</div>
+            <div class="text-xs text-muted-color mt-1">{{ 'dashboard.newThisMonth' | translate:{ count: d.newMembersMonth } }}</div>
+        </div>
+        <div class="card !mb-0">
+            <div class="flex items-center justify-between">
+                <span class="text-muted-color text-sm">{{ 'dashboard.checkedInToday' | translate }}</span>
+                <i class="pi pi-calendar-clock text-primary"></i>
+            </div>
+            <div class="text-2xl font-bold mt-2">{{ d.todayCheckIns }}</div>
+            <div class="text-xs text-muted-color mt-1">{{ 'dashboard.posSales' | translate }}: {{ d.todaySalesTotal | money }}</div>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-12 gap-4">
+        <!-- Revenue trend -->
+        <div class="col-span-12 xl:col-span-8 card !mb-0">
+            <div class="font-semibold mb-3">{{ 'dashboard.revenueLast7Days' | translate }}</div>
+            <p-chart type="bar" [data]="revenueChart()" [options]="chartOptions()" styleClass="h-72" />
+        </div>
+
+        <!-- Payment methods -->
+        <div class="col-span-12 xl:col-span-4 card !mb-0">
+            <div class="font-semibold mb-3">{{ 'dashboard.collectionsByMethod' | translate }} <span class="text-muted-color font-normal text-sm">{{ 'dashboard.thisMonthParen' | translate }}</span></div>
+            @if (d.paymentsByMethod.length) {
+                <p-chart type="doughnut" [data]="methodChart()" [options]="doughnutOptions()" styleClass="h-72" />
+            } @else {
+                <div class="text-center py-16 text-muted-color text-sm">{{ 'dashboard.noCollections' | translate }}</div>
+            }
+        </div>
+
+        <!-- Recent payments -->
+        <div class="col-span-12 xl:col-span-4 card !mb-0">
+            <div class="flex items-center justify-between mb-3">
+                <span class="font-semibold">{{ 'dashboard.recentPayments' | translate }}</span>
+                <a routerLink="/fees" class="text-sm text-primary">{{ 'dashboard.viewAll' | translate }}</a>
+            </div>
+            @for (p of d.recentPayments; track p.receiptNo) {
+                <div class="flex items-center justify-between py-2 border-b border-surface-100 dark:border-surface-800 last:border-0">
+                    <div>
+                        <div class="font-medium text-sm">{{ p.memberName }}</div>
+                        <div class="text-xs text-muted-color font-mono">{{ p.receiptNo }} · {{ p.date | date:'mediumDate' }}</div>
+                    </div>
+                    <span class="font-semibold text-green-600">{{ p.amount | money }}</span>
+                </div>
+            } @empty { <div class="text-sm text-muted-color py-4 text-center">{{ 'dashboard.noPayments' | translate }}</div> }
+        </div>
+
+        <!-- Expiring memberships -->
+        <div class="col-span-12 xl:col-span-4 card !mb-0">
+            <div class="flex items-center justify-between mb-3">
+                <span class="font-semibold">{{ 'dashboard.expiringSoon' | translate }}</span>
+                <a routerLink="/members" class="text-sm text-primary">{{ 'menu.members' | translate }}</a>
+            </div>
+            @for (e of d.expiringMemberships; track $index) {
+                <div class="flex items-center justify-between py-2 border-b border-surface-100 dark:border-surface-800 last:border-0">
+                    <div>
+                        <div class="font-medium text-sm">{{ e.memberName }}</div>
+                        <div class="text-xs text-muted-color">{{ e.planName }} · {{ e.endDate | date:'mediumDate' }}</div>
+                    </div>
+                    <p-tag [value]="e.daysLeft + 'd'" [severity]="e.daysLeft <= 2 ? 'danger' : 'warn'" />
+                </div>
+            } @empty { <div class="text-sm text-muted-color py-4 text-center">{{ 'dashboard.noneExpiring' | translate }}</div> }
+        </div>
+
+        <!-- Low stock -->
+        <div class="col-span-12 xl:col-span-4 card !mb-0">
+            <div class="flex items-center justify-between mb-3">
+                <span class="font-semibold">{{ 'dashboard.lowStock' | translate }} <span class="text-muted-color font-normal text-sm">({{ d.lowStockCount }})</span></span>
+                <a routerLink="/stock" class="text-sm text-primary">{{ 'menu.stock' | translate }}</a>
+            </div>
+            @for (i of d.lowStock; track i.itemName) {
+                <div class="flex items-center justify-between py-2 border-b border-surface-100 dark:border-surface-800 last:border-0">
+                    <span class="font-medium text-sm">{{ i.itemName }}</span>
+                    <span class="text-sm" [class.text-red-500]="i.onHand <= 0">{{ i.onHand | number:'1.0-0' }} / {{ i.reorderLevel }}</span>
+                </div>
+            } @empty { <div class="text-sm text-muted-color py-4 text-center">{{ 'dashboard.allAboveReorder' | translate }}</div> }
+        </div>
+    </div>
+} @else {
+    <div class="card text-center py-20 text-muted-color">
+        @if (loading()) { <i class="pi pi-spin pi-spinner text-3xl"></i> } @else { {{ 'dashboard.noData' | translate }} }
+    </div>
+}

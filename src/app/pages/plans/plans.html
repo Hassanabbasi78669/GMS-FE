@@ -1,0 +1,215 @@
+<p-toast />
+<p-confirmDialog />
+
+<div class="card !p-0 overflow-hidden">
+    <div class="flex items-center justify-between gap-4 p-6"
+        style="background: linear-gradient(135deg, var(--p-primary-500), var(--p-primary-700)); color:#fff;">
+        <div class="flex items-center gap-4">
+            <div class="w-12 h-12 rounded-2xl bg-white/20 flex items-center justify-center backdrop-blur">
+                <i class="pi pi-tags text-2xl"></i>
+            </div>
+            <div>
+                <h2 class="text-2xl font-bold m-0">{{ 'plans.title' | translate }}</h2>
+                <span class="text-white/80 text-sm">{{ 'plans.subtitle' | translate }}</span>
+            </div>
+        </div>
+        <p-button [label]="'plans.add' | translate" icon="pi pi-plus" severity="contrast" (onClick)="openNew()" />
+    </div>
+
+    <div class="p-6">
+        <p-iconfield class="mb-4">
+            <p-inputicon class="pi pi-search" />
+            <input pInputText type="text" [(ngModel)]="searchValue"
+                (ngModelChange)="onSearch($event)"
+                [placeholder]="'plans.searchPh' | translate" class="w-full" />
+        </p-iconfield>
+
+        <p-table #dt [value]="plans()" [loading]="loading()"
+            [lazy]="true" (onLazyLoad)="load($event)"
+            [paginator]="true" [rows]="rows" [totalRecords]="total()"
+            [rowsPerPageOptions]="[10,25,50]"
+            [showCurrentPageReport]="true"
+            [currentPageReportTemplate]="'plans.pageReport' | translate"
+            styleClass="p-datatable-gridlines" [tableStyle]="{'min-width': '64rem'}">
+
+            <ng-template #header>
+                <tr>
+                    <th pSortableColumn="planCode" style="width:10%">{{ 'plans.colCode' | translate }} <p-sortIcon field="planCode" /></th>
+                    <th pSortableColumn="planName">{{ 'plans.colPlan' | translate }} <p-sortIcon field="planName" /></th>
+                    <th pSortableColumn="durationDays" style="width:10%">{{ 'plans.colDuration' | translate }} <p-sortIcon field="durationDays" /></th>
+                    <th pSortableColumn="price" style="width:10%">{{ 'plans.colPrice' | translate }} <p-sortIcon field="price" /></th>
+                    <th style="width:10%">{{ 'plans.colRegFee' | translate }}</th>
+                    <th style="width:10%" class="text-center">{{ 'plans.colActive' | translate }}</th>
+                    <th pSortableColumn="isActive" style="width:9%">{{ 'common.status' | translate }} <p-sortIcon field="isActive" /></th>
+                    <th style="width:12%">{{ 'common.actions' | translate }}</th>
+                </tr>
+            </ng-template>
+
+            <ng-template #body let-plan>
+                <tr>
+                    <td><span class="font-mono text-sm font-semibold text-primary">{{plan.planCode}}</span></td>
+                    <td>
+                        <div class="flex items-center gap-2">
+                            <div class="w-9 h-9 rounded-xl bg-primary-100 flex items-center justify-center">
+                                <i class="pi pi-tag text-primary text-sm"></i>
+                            </div>
+                            <div>
+                                <div class="font-semibold">{{plan.planName}}</div>
+                                <div class="flex flex-wrap items-center gap-1 mt-1">
+                                    <p-tag [value]="typeLabel(plan.planType)" severity="secondary" />
+                                    @for (fn of plan.featureNames.slice(0,3); track fn) {
+                                        <span class="text-xs px-2 py-0.5 rounded-full bg-primary-50 text-primary">{{ fn }}</span>
+                                    }
+                                    @if (plan.featureNames.length > 3) {
+                                        <span class="text-xs text-muted-color">+{{ plan.featureNames.length - 3 }}</span>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    </td>
+                    <td>{{ 'plans.daysValue' | translate:{ days: plan.durationDays } }}</td>
+                    <td class="font-semibold">{{plan.price | money}}</td>
+                    <td>{{plan.registrationFee | money}}</td>
+                    <td class="text-center"><p-tag [value]="plan.activeMemberships" severity="info" /></td>
+                    <td>
+                        <p-tag [value]="(plan.isActive ? 'plans.active' : 'plans.inactive') | translate"
+                            [severity]="plan.isActive ? 'success' : 'danger'" />
+                    </td>
+                    <td>
+                        <div class="flex gap-2">
+                            <p-button icon="pi pi-pencil" [rounded]="true" [outlined]="true"
+                                severity="info" size="small" (onClick)="editPlan(plan)"
+                                [pTooltip]="'common.edit' | translate" tooltipPosition="top" />
+                            <p-button [icon]="plan.isActive ? 'pi pi-eye-slash' : 'pi pi-eye'"
+                                [rounded]="true" [outlined]="true"
+                                [severity]="plan.isActive ? 'warn' : 'success'"
+                                size="small" (onClick)="toggleStatus(plan)"
+                                [pTooltip]="(plan.isActive ? 'plans.deactivate' : 'plans.activate') | translate" tooltipPosition="top" />
+                            <p-button icon="pi pi-trash" [rounded]="true" [outlined]="true"
+                                severity="danger" size="small" (onClick)="confirmDelete(plan)"
+                                [pTooltip]="'common.delete' | translate" tooltipPosition="top" />
+                        </div>
+                    </td>
+                </tr>
+            </ng-template>
+
+            <ng-template #emptymessage>
+                <tr><td colspan="8" class="text-center py-8 text-muted-color">{{ 'plans.empty' | translate }}</td></tr>
+            </ng-template>
+        </p-table>
+    </div>
+</div>
+
+<!-- Add / Edit Dialog -->
+<p-dialog [(visible)]="dialogVisible" [header]="(isEditing ? 'plans.editTitle' : 'plans.newTitle') | translate"
+    [modal]="true" [style]="{width: '640px'}" [draggable]="false">
+
+    <div class="grid grid-cols-2 gap-4 mt-2">
+        <div class="col-span-2">
+            <label class="block font-medium mb-2">
+                {{ (isEditing ? 'plans.company' : 'plans.companies') | translate }} <span class="text-red-500">*</span>
+            </label>
+            @if (isEditing) {
+                <p-select [options]="companyOptions()" [(ngModel)]="form.companyId"
+                    [placeholder]="'plans.selectCompany' | translate" optionLabel="label" optionValue="value"
+                    [filter]="true" styleClass="w-full" appendTo="body" />
+                <small class="text-muted-color">{{ 'plans.companyHint' | translate }}</small>
+            } @else {
+                <p-multiselect [options]="companyOptions()" [(ngModel)]="createCompanyIds"
+                    [placeholder]="'plans.selectCompanies' | translate" optionLabel="label" optionValue="value"
+                    [filter]="true" display="chip" styleClass="w-full" appendTo="body" />
+                <small class="text-muted-color">{{ 'plans.companiesHint' | translate }}</small>
+            }
+        </div>
+        <div class="col-span-2">
+            <label class="block font-medium mb-1">{{ 'plans.planName' | translate }} <span class="text-red-500">*</span></label>
+            <input pInputText [(ngModel)]="form.planName" class="w-full" [placeholder]="'plans.planNamePh' | translate" />
+            <small class="text-muted-color">{{ 'plans.planNameHint' | translate }}</small>
+        </div>
+        <div>
+            <label class="block font-medium mb-1">{{ 'plans.planType' | translate }} <span class="text-red-500">*</span></label>
+            <p-select [options]="planTypeOptions()" [(ngModel)]="form.planType" (onChange)="onTypeChange()"
+                optionLabel="label" optionValue="value" styleClass="w-full" appendTo="body" />
+            <small class="text-muted-color">{{ 'plans.planTypeHint' | translate }}</small>
+        </div>
+        <div>
+            <label class="block font-medium mb-1">{{ 'plans.duration' | translate }} <span class="text-red-500">*</span></label>
+            <p-inputnumber [(ngModel)]="form.durationDays" [min]="1" [showButtons]="true" styleClass="w-full" inputStyleClass="w-full" />
+            <small class="text-muted-color">{{ 'plans.durationHint' | translate }}</small>
+        </div>
+        <div>
+            <label class="block font-medium mb-1">{{ 'plans.price' | translate }}</label>
+            <p-inputnumber [(ngModel)]="form.price" mode="decimal" [minFractionDigits]="0" [maxFractionDigits]="2" [min]="0" styleClass="w-full" inputStyleClass="w-full" />
+            <small class="text-muted-color">{{ 'plans.priceHint' | translate }}</small>
+        </div>
+        <div>
+            <label class="block font-medium mb-1">{{ 'plans.regFee' | translate }}</label>
+            <p-inputnumber [(ngModel)]="form.registrationFee" mode="decimal" [minFractionDigits]="0" [maxFractionDigits]="2" [min]="0" styleClass="w-full" inputStyleClass="w-full" />
+            <small class="text-muted-color">{{ 'plans.regFeeHint' | translate }}</small>
+        </div>
+        <div>
+            <label class="block font-medium mb-1">{{ 'plans.maxFreeze' | translate }}</label>
+            <p-inputnumber [(ngModel)]="form.maxFreezeDays" [min]="0" [showButtons]="true" styleClass="w-full" inputStyleClass="w-full" />
+            <small class="text-muted-color">{{ 'plans.maxFreezeHint' | translate }}</small>
+        </div>
+        <div class="flex items-end gap-3">
+            <p-toggleswitch [(ngModel)]="form.isActive" />
+            <span class="font-medium">{{ (form.isActive ? 'plans.active' : 'plans.inactive') | translate }}</span>
+        </div>
+        <div class="col-span-2">
+            <label class="block font-medium mb-1">{{ 'plans.includedTrainer' | translate }} <span class="text-muted-color font-normal">{{ 'plans.includedTrainerNote' | translate }}</span></label>
+            <p-select [(ngModel)]="form.includedTrainerId" [options]="trainerOptions()" optionLabel="label" optionValue="value"
+                [placeholder]="'plans.includedTrainerPh' | translate" [showClear]="true" [filter]="true" styleClass="w-full" appendTo="body" />
+            <small class="text-muted-color">{{ 'plans.includedTrainerHint' | translate }}</small>
+        </div>
+        <div class="col-span-2 flex items-center gap-3">
+            <p-toggleswitch [(ngModel)]="form.allowMultipleEntry" />
+            <div>
+                <span class="font-medium">{{ 'plans.multiEntry' | translate }}</span>
+                <div class="text-sm text-muted-color">{{ 'plans.multiEntryHint' | translate }}</div>
+            </div>
+        </div>
+        <div class="col-span-2">
+            <label class="block font-medium mb-2">{{ 'plans.features' | translate }}</label>
+            @if (!effectiveCompanyId) {
+                <div class="text-sm text-muted-color border border-dashed border-surface-300 dark:border-surface-700 rounded-xl p-4">
+                    {{ 'plans.featuresPickCompany' | translate }}
+                </div>
+            } @else if (filteredFeatures().length === 0) {
+                <div class="text-sm text-muted-color border border-dashed border-surface-300 dark:border-surface-700 rounded-xl p-4">
+                    {{ 'plans.featuresNone' | translate }}
+                </div>
+            } @else {
+                <div class="grid grid-cols-2 gap-2">
+                    @for (f of filteredFeatures(); track f.featureId) {
+                        <label class="flex items-start gap-3 p-3 rounded-xl border cursor-pointer transition-colors"
+                            [class.border-primary]="isFeatureSelected(f.featureId)"
+                            [class.bg-primary-50]="isFeatureSelected(f.featureId)"
+                            [class.border-surface-200]="!isFeatureSelected(f.featureId)"
+                            [class.dark:border-surface-700]="!isFeatureSelected(f.featureId)">
+                            <p-checkbox [binary]="true" [ngModel]="isFeatureSelected(f.featureId)"
+                                (onChange)="toggleFeature(f.featureId, $event.checked)" />
+                            <div>
+                                <div class="font-medium leading-tight">{{ f.featureName }}</div>
+                                @if (f.description) {
+                                    <div class="text-sm text-muted-color">{{ f.description }}</div>
+                                }
+                            </div>
+                        </label>
+                    }
+                </div>
+            }
+        </div>
+        <div class="col-span-2">
+            <label class="block font-medium mb-1">{{ 'plans.description' | translate }}</label>
+            <textarea pTextarea [(ngModel)]="form.description" rows="2" class="w-full" [placeholder]="'plans.descriptionPh' | translate"></textarea>
+            <small class="text-muted-color">{{ 'plans.descriptionHint' | translate }}</small>
+        </div>
+    </div>
+
+    <ng-template #footer>
+        <p-button [label]="'common.cancel' | translate" icon="pi pi-times" [outlined]="true" (onClick)="dialogVisible = false" />
+        <p-button [label]="(isEditing ? 'plans.update' : 'plans.create') | translate" icon="pi pi-check"
+            [loading]="saving()" (onClick)="save()" [disabled]="!canSave() || saving()" />
+    </ng-template>
+</p-dialog>

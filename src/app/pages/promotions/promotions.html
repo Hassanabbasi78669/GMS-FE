@@ -1,0 +1,160 @@
+<p-toast />
+<p-confirmDialog />
+
+<div class="card !p-0 overflow-hidden">
+    <div class="flex items-center justify-between gap-4 p-6"
+        style="background: linear-gradient(135deg, var(--p-primary-500), var(--p-primary-700)); color:#fff;">
+        <div class="flex items-center gap-4">
+            <div class="w-12 h-12 rounded-2xl bg-white/20 flex items-center justify-center backdrop-blur">
+                <i class="pi pi-percentage text-2xl"></i>
+            </div>
+            <div>
+                <h2 class="text-2xl font-bold m-0">{{ 'promotions.title' | translate }}</h2>
+                <span class="text-white/80 text-sm">{{ 'promotions.subtitle' | translate }}</span>
+            </div>
+        </div>
+        <p-button [label]="'promotions.add' | translate" icon="pi pi-plus" severity="contrast" (onClick)="openNew()" />
+    </div>
+
+    <div class="p-6">
+        <p-iconfield class="mb-4">
+            <p-inputicon class="pi pi-search" />
+            <input pInputText type="text" [(ngModel)]="searchValue" (ngModelChange)="onSearch($event)"
+                [placeholder]="'promotions.searchPh' | translate" class="w-full" />
+        </p-iconfield>
+
+        <p-table #dt [value]="promotions()" [loading]="loading()" [lazy]="true" (onLazyLoad)="load($event)"
+            [paginator]="true" [rows]="rows" [totalRecords]="total()" [rowsPerPageOptions]="[10,25,50]"
+            [showCurrentPageReport]="true"
+            [currentPageReportTemplate]="'promotions.pageReport' | translate"
+            styleClass="p-datatable-gridlines" [tableStyle]="{'min-width': '64rem'}">
+
+            <ng-template #header>
+                <tr>
+                    <th pSortableColumn="promoName">{{ 'promotions.colPromotion' | translate }} <p-sortIcon field="promoName" /></th>
+                    <th>{{ 'promotions.colCode' | translate }}</th>
+                    <th pSortableColumn="discountValue" style="width:10%">{{ 'promotions.colDiscount' | translate }} <p-sortIcon field="discountValue" /></th>
+                    <th>{{ 'promotions.colAppliesTo' | translate }}</th>
+                    <th>{{ 'promotions.colValidity' | translate }}</th>
+                    <th pSortableColumn="isActive" style="width:10%">{{ 'common.status' | translate }} <p-sortIcon field="isActive" /></th>
+                    <th style="width:12%">{{ 'common.actions' | translate }}</th>
+                </tr>
+            </ng-template>
+
+            <ng-template #body let-p>
+                <tr>
+                    <td>
+                        <div class="flex items-center gap-2">
+                            <div class="w-9 h-9 rounded-xl bg-primary-100 flex items-center justify-center">
+                                <i class="pi pi-percentage text-primary text-sm"></i>
+                            </div>
+                            <div>
+                                <div class="font-semibold">{{ p.promoName }}</div>
+                                <div class="text-sm text-muted-color">{{ p.description || '—' }}</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td>@if (p.promoCode) { <span class="font-mono text-sm font-semibold text-primary">{{ p.promoCode }}</span> } @else { <span class="text-muted-color">—</span> }</td>
+                    <td><span class="font-semibold">{{ discountLabel(p) }}</span> <span class="text-xs text-muted-color">{{ p.discountType === 'Fixed' ? ('promotions.off' | translate) : '' }}</span></td>
+                    <td><p-tag [value]="p.appliesTo" severity="secondary" /></td>
+                    <td class="text-sm">
+                        @if (p.startDate || p.endDate) {
+                            {{ p.startDate ? (p.startDate | date:'mediumDate') : '—' }} → {{ p.endDate ? (p.endDate | date:'mediumDate') : '—' }}
+                        } @else { <span class="text-muted-color">{{ 'promotions.always' | translate }}</span> }
+                    </td>
+                    <td>
+                        @if (p.isActive && p.isCurrentlyValid) {
+                            <p-tag [value]="'promotions.active' | translate" severity="success" />
+                        } @else if (p.isActive && !p.isCurrentlyValid) {
+                            <p-tag [value]="'promotions.scheduledExpired' | translate" severity="warn" />
+                        } @else {
+                            <p-tag [value]="'promotions.inactive' | translate" severity="danger" />
+                        }
+                    </td>
+                    <td>
+                        <div class="flex gap-2">
+                            <p-button icon="pi pi-pencil" [rounded]="true" [outlined]="true" severity="info" size="small" (onClick)="editPromo(p)" [pTooltip]="'common.edit' | translate" tooltipPosition="top" />
+                            <p-button [icon]="p.isActive ? 'pi pi-eye-slash' : 'pi pi-eye'" [rounded]="true" [outlined]="true" [severity]="p.isActive ? 'warn' : 'success'" size="small" (onClick)="toggleStatus(p)" [pTooltip]="(p.isActive ? 'promotions.deactivate' : 'promotions.activate') | translate" tooltipPosition="top" />
+                            <p-button icon="pi pi-trash" [rounded]="true" [outlined]="true" severity="danger" size="small" (onClick)="confirmDelete(p)" [pTooltip]="'common.delete' | translate" tooltipPosition="top" />
+                        </div>
+                    </td>
+                </tr>
+            </ng-template>
+
+            <ng-template #emptymessage>
+                <tr><td colspan="7" class="text-center py-8 text-muted-color">{{ 'promotions.empty' | translate }}</td></tr>
+            </ng-template>
+        </p-table>
+    </div>
+</div>
+
+<!-- Add / Edit Dialog -->
+<p-dialog [(visible)]="dialogVisible" [header]="(isEditing ? 'promotions.editTitle' : 'promotions.newTitle') | translate"
+    [modal]="true" [style]="{width: '600px'}" [draggable]="false">
+
+    <div class="grid grid-cols-2 gap-4 mt-2">
+        <div class="col-span-2">
+            <label class="block font-medium mb-1">{{ 'promotions.company' | translate }} <span class="text-red-500">*</span></label>
+            <p-select [options]="companyOptions()" [(ngModel)]="form.companyId" [placeholder]="'promotions.selectCompany' | translate"
+                optionLabel="label" optionValue="value" [filter]="true" styleClass="w-full" appendTo="body" />
+            <small class="text-muted-color">{{ 'promotions.companyHint' | translate }}</small>
+        </div>
+        <div>
+            <label class="block font-medium mb-1">{{ 'common.name' | translate }} <span class="text-red-500">*</span></label>
+            <input pInputText [(ngModel)]="form.promoName" class="w-full" [placeholder]="'promotions.namePh' | translate" />
+            <small class="text-muted-color">{{ 'promotions.nameHint' | translate }}</small>
+        </div>
+        <div>
+            <label class="block font-medium mb-1">{{ 'promotions.promoCode' | translate }}</label>
+            <input pInputText [(ngModel)]="form.promoCode" class="w-full uppercase" [placeholder]="'promotions.promoCodePh' | translate" />
+            <small class="text-muted-color">{{ 'promotions.promoCodeHint' | translate }}</small>
+        </div>
+        <div>
+            <label class="block font-medium mb-1">{{ 'promotions.discountType' | translate }} <span class="text-red-500">*</span></label>
+            <p-select [options]="discountTypes()" [(ngModel)]="form.discountType" optionLabel="label" optionValue="value" styleClass="w-full" appendTo="body" />
+            <small class="text-muted-color">{{ 'promotions.discountTypeHint' | translate }}</small>
+        </div>
+        <div>
+            <label class="block font-medium mb-1">{{ 'promotions.discountValue' | translate }} <span class="text-red-500">*</span></label>
+            <p-inputnumber [(ngModel)]="form.discountValue" [min]="0" [maxFractionDigits]="2"
+                [suffix]="form.discountType === 'Percentage' ? ' %' : ''" styleClass="w-full" inputStyleClass="w-full" />
+            <small class="text-muted-color">{{ 'promotions.discountValueHint' | translate }}</small>
+        </div>
+        @if (form.discountType === 'Percentage') {
+            <div>
+                <label class="block font-medium mb-1">{{ 'promotions.maxDiscount' | translate }}</label>
+                <p-inputnumber [(ngModel)]="form.maxDiscount" [min]="0" [maxFractionDigits]="2" [placeholder]="'promotions.optional' | translate" styleClass="w-full" inputStyleClass="w-full" />
+                <small class="text-muted-color">{{ 'promotions.maxDiscountHint' | translate }}</small>
+            </div>
+        }
+        <div>
+            <label class="block font-medium mb-1">{{ 'promotions.appliesToLabel' | translate }}</label>
+            <p-select [options]="appliesToOptions()" [(ngModel)]="form.appliesTo" optionLabel="label" optionValue="value" styleClass="w-full" appendTo="body" />
+            <small class="text-muted-color">{{ 'promotions.appliesToHint' | translate }}</small>
+        </div>
+        <div>
+            <label class="block font-medium mb-1">{{ 'promotions.validFrom' | translate }}</label>
+            <input pInputText type="date" [(ngModel)]="startStr" class="w-full" />
+            <small class="text-muted-color">{{ 'promotions.validFromHint' | translate }}</small>
+        </div>
+        <div>
+            <label class="block font-medium mb-1">{{ 'promotions.validTo' | translate }}</label>
+            <input pInputText type="date" [(ngModel)]="endStr" class="w-full" />
+            <small class="text-muted-color">{{ 'promotions.validToHint' | translate }}</small>
+        </div>
+        <div class="col-span-2">
+            <label class="block font-medium mb-1">{{ 'promotions.description' | translate }}</label>
+            <textarea pTextarea [(ngModel)]="form.description" rows="2" class="w-full"></textarea>
+            <small class="text-muted-color">{{ 'promotions.descriptionHint' | translate }}</small>
+        </div>
+        <div class="col-span-2 flex items-center gap-3">
+            <p-toggleswitch [(ngModel)]="form.isActive" />
+            <span class="font-medium">{{ (form.isActive ? 'promotions.active' : 'promotions.inactive') | translate }}</span>
+        </div>
+    </div>
+
+    <ng-template #footer>
+        <p-button [label]="'common.cancel' | translate" icon="pi pi-times" [outlined]="true" (onClick)="dialogVisible = false" />
+        <p-button [label]="(isEditing ? 'promotions.update' : 'promotions.create') | translate" icon="pi pi-check" [loading]="saving()" (onClick)="save()" [disabled]="!canSave() || saving()" />
+    </ng-template>
+</p-dialog>

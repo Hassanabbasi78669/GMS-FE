@@ -1,0 +1,164 @@
+<p-toast />
+<p-confirmDialog />
+
+<div class="card !p-0 overflow-hidden">
+    <div class="flex items-center justify-between gap-4 p-6"
+        style="background: linear-gradient(135deg, var(--p-primary-500), var(--p-primary-700)); color:#fff;">
+        <div class="flex items-center gap-4">
+            <div class="w-12 h-12 rounded-2xl bg-white/20 flex items-center justify-center backdrop-blur">
+                <i class="pi pi-money-bill text-2xl"></i>
+            </div>
+            <div>
+                <h2 class="text-2xl font-bold m-0">{{ 'fees.title' | translate }}</h2>
+                <span class="text-white/80 text-sm">{{ 'fees.subtitle' | translate }}</span>
+            </div>
+        </div>
+        <span [pTooltip]="ctx.isSingleContext() ? '' : ('fees.recordTooltip' | translate)" tooltipPosition="left">
+            <p-button [label]="'fees.recordPayment' | translate" icon="pi pi-plus" severity="contrast"
+                [disabled]="!ctx.isSingleContext()" (onClick)="openNew()" />
+        </span>
+    </div>
+
+    <div class="p-6">
+        <!-- Summary cards -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+            <div class="rounded-2xl border border-surface-200 dark:border-surface-700 p-4">
+                <div class="flex items-center gap-2 text-muted-color text-sm"><i class="pi pi-wallet"></i> {{ 'fees.totalCollected' | translate }}</div>
+                <div class="text-2xl font-bold mt-1">{{ summary().totalCollected | money }}</div>
+            </div>
+            <div class="rounded-2xl border border-surface-200 dark:border-surface-700 p-4">
+                <div class="flex items-center gap-2 text-muted-color text-sm"><i class="pi pi-calendar"></i> {{ 'fees.today' | translate }}</div>
+                <div class="text-2xl font-bold mt-1 text-green-600">{{ summary().todayCollected | money }}</div>
+            </div>
+            <div class="rounded-2xl border border-surface-200 dark:border-surface-700 p-4">
+                <div class="flex items-center gap-2 text-muted-color text-sm"><i class="pi pi-exclamation-circle"></i> {{ 'fees.outstandingDues' | translate }}</div>
+                <div class="text-2xl font-bold mt-1 text-red-500">{{ summary().totalDues | money }}</div>
+            </div>
+            <div class="rounded-2xl border border-surface-200 dark:border-surface-700 p-4">
+                <div class="flex items-center gap-2 text-muted-color text-sm"><i class="pi pi-receipt"></i> {{ 'fees.payments' | translate }}</div>
+                <div class="text-2xl font-bold mt-1">{{ summary().paymentCount }}</div>
+            </div>
+        </div>
+
+        <p-iconfield class="mb-4">
+            <p-inputicon class="pi pi-search" />
+            <input pInputText type="text" [(ngModel)]="searchValue" (ngModelChange)="onSearch($event)"
+                [placeholder]="'fees.searchPlaceholder' | translate" class="w-full" />
+        </p-iconfield>
+
+        <p-table #dt [value]="payments()" [loading]="loading()" [lazy]="true" (onLazyLoad)="load($event)"
+            [paginator]="true" [rows]="rows" [totalRecords]="total()" [rowsPerPageOptions]="[10,25,50]"
+            [showCurrentPageReport]="true"
+            [currentPageReportTemplate]="'fees.reportTemplate' | translate"
+            styleClass="p-datatable-gridlines" [tableStyle]="{'min-width': '70rem'}">
+
+            <ng-template #header>
+                <tr>
+                    <th pSortableColumn="receiptNo" style="width:12%">{{ 'fees.colReceipt' | translate }} <p-sortIcon field="receiptNo" /></th>
+                    <th>{{ 'fees.colMember' | translate }}</th>
+                    <th>{{ 'fees.colFor' | translate }}</th>
+                    <th>{{ 'fees.colMethod' | translate }}</th>
+                    <th pSortableColumn="amount">{{ 'common.amount' | translate }} <p-sortIcon field="amount" /></th>
+                    <th pSortableColumn="paymentDate">{{ 'common.date' | translate }} <p-sortIcon field="paymentDate" /></th>
+                    <th style="width:8%">{{ 'common.actions' | translate }}</th>
+                </tr>
+            </ng-template>
+
+            <ng-template #body let-p>
+                <tr>
+                    <td><span class="font-mono text-sm font-semibold text-primary">{{ p.receiptNo }}</span></td>
+                    <td>
+                        <div class="font-semibold">{{ p.memberName }}</div>
+                        <div class="text-sm text-muted-color">{{ p.memberCode }}</div>
+                    </td>
+                    <td>
+                        <p-tag [value]="p.paymentType" [severity]="typeSeverity(p.paymentType)" />
+                        @if (p.planName) { <span class="text-sm text-muted-color ms-1">{{ p.planName }}</span> }
+                    </td>
+                    <td>{{ p.method }}</td>
+                    <td class="font-semibold" [class.text-red-500]="p.paymentType === 'Refund'">
+                        {{ p.paymentType === 'Refund' ? '-' : '' }}{{ p.amount | money }}
+                    </td>
+                    <td>{{ p.paymentDate | date:'mediumDate' }}</td>
+                    <td>
+                        <p-button icon="pi pi-trash" [rounded]="true" [outlined]="true" severity="danger"
+                            size="small" (onClick)="confirmDelete(p)" [pTooltip]="'common.delete' | translate" tooltipPosition="top" />
+                    </td>
+                </tr>
+            </ng-template>
+
+            <ng-template #emptymessage>
+                <tr><td colspan="7" class="text-center py-8 text-muted-color">{{ 'fees.emptyMessage' | translate }}</td></tr>
+            </ng-template>
+        </p-table>
+    </div>
+</div>
+
+<!-- Record Payment Dialog -->
+<p-dialog [(visible)]="dialogVisible" [header]="'fees.dialogTitle' | translate" [modal]="true" [style]="{width: '520px'}" [draggable]="false">
+    <div class="flex flex-col gap-4 mt-2">
+        <div>
+            <label class="block font-medium mb-2">{{ 'fees.colMember' | translate }} <span class="text-red-500">*</span></label>
+            <p-select [options]="memberOptions()" [(ngModel)]="form.memberId" (onChange)="onMemberChange()"
+                optionLabel="label" optionValue="value" [placeholder]="'fees.selectMember' | translate" [filter]="true"
+                styleClass="w-full" appendTo="body" />
+            <small class="text-muted-color">{{ 'fees.memberHint' | translate }}</small>
+        </div>
+        <div class="grid grid-cols-2 gap-4">
+            <div>
+                <label class="block font-medium mb-2">{{ 'fees.typeLabel' | translate }}</label>
+                <p-select [options]="paymentTypes()" [(ngModel)]="form.paymentType" optionLabel="label" optionValue="value" styleClass="w-full" appendTo="body" />
+                <small class="text-muted-color">{{ 'fees.typeHint' | translate }}</small>
+            </div>
+            <div>
+                <label class="block font-medium mb-2">{{ 'fees.applyToMembership' | translate }}</label>
+                <p-select [options]="membershipOptions()" [(ngModel)]="form.membershipId" (onChange)="onMembershipChange()"
+                    optionLabel="label" optionValue="value" [placeholder]="'fees.optional' | translate" [showClear]="true"
+                    [disabled]="!form.memberId" styleClass="w-full" appendTo="body" />
+                <small class="text-muted-color">{{ 'fees.membershipHint' | translate }}</small>
+            </div>
+            <div>
+                <label class="block font-medium mb-2">{{ 'fees.discount' | translate }}</label>
+                <p-inputnumber [(ngModel)]="form.discount" (ngModelChange)="onDiscountChange()" [min]="0" [maxFractionDigits]="2" styleClass="w-full" inputStyleClass="w-full" [placeholder]="'fees.discountPlaceholder' | translate" [disabled]="!form.membershipId" />
+                <small class="text-muted-color">{{ 'fees.discountHint' | translate }}</small>
+            </div>
+            <div>
+                <label class="block font-medium mb-2">{{ 'common.amount' | translate }} <span class="text-red-500">*</span></label>
+                <p-inputnumber [(ngModel)]="form.amount" [min]="0" [maxFractionDigits]="2" styleClass="w-full" inputStyleClass="w-full" />
+                <small class="text-muted-color">{{ 'fees.amountHint' | translate }}</small>
+            </div>
+            <div>
+                <label class="block font-medium mb-2">{{ 'fees.methodLabel' | translate }}</label>
+                <p-select [options]="methods()" [(ngModel)]="form.method" optionLabel="label" optionValue="value" styleClass="w-full" appendTo="body" />
+                <small class="text-muted-color">{{ 'fees.methodHint' | translate }}</small>
+            </div>
+            <div>
+                <label class="block font-medium mb-2">{{ 'common.date' | translate }} <span class="text-red-500">*</span></label>
+                <input pInputText type="date" [(ngModel)]="payDateStr" class="w-full" />
+                <small class="text-muted-color">{{ 'fees.dateHint' | translate }}</small>
+            </div>
+        </div>
+        <div class="text-sm font-semibold text-primary">{{ 'fees.postToAccounting' | translate }}</div>
+        <div class="grid grid-cols-2 gap-4">
+            <div>
+                <label class="block font-medium mb-2">{{ 'fees.depositTo' | translate }}</label>
+                <p-select [options]="depositAccounts()" [(ngModel)]="form.depositAccountId" optionLabel="label" optionValue="value" [placeholder]="'fees.skipPosting' | translate" [showClear]="true" [filter]="true" styleClass="w-full" appendTo="body" />
+                <small class="text-muted-color">{{ 'fees.depositHint' | translate }}</small>
+            </div>
+            <div>
+                <label class="block font-medium mb-2">{{ 'fees.incomeAccount' | translate }}</label>
+                <p-select [options]="incomeAccounts()" [(ngModel)]="form.incomeAccountId" optionLabel="label" optionValue="value" [placeholder]="'fees.skipPosting' | translate" [showClear]="true" [filter]="true" styleClass="w-full" appendTo="body" />
+                <small class="text-muted-color">{{ 'fees.incomeHint' | translate }}</small>
+            </div>
+        </div>
+        <div>
+            <label class="block font-medium mb-2">{{ 'fees.notes' | translate }}</label>
+            <textarea pTextarea [(ngModel)]="form.notes" rows="2" class="w-full"></textarea>
+            <small class="text-muted-color">{{ 'fees.notesHint' | translate }}</small>
+        </div>
+    </div>
+    <ng-template #footer>
+        <p-button [label]="'common.cancel' | translate" icon="pi pi-times" [outlined]="true" (onClick)="dialogVisible = false" />
+        <p-button [label]="'fees.savePayment' | translate" icon="pi pi-check" [loading]="saving()" (onClick)="save()" [disabled]="!canSave() || saving()" />
+    </ng-template>
+</p-dialog>

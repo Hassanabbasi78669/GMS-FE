@@ -1,0 +1,102 @@
+<p-toast />
+<p-confirmDialog />
+
+<div class="card !p-0 overflow-hidden">
+    <div class="flex items-center justify-between gap-4 p-6"
+        style="background: linear-gradient(135deg, var(--p-primary-500), var(--p-primary-700)); color:#fff;">
+        <div class="flex items-center gap-4">
+            <div class="w-12 h-12 rounded-2xl bg-white/20 flex items-center justify-center backdrop-blur">
+                <i class="pi pi-credit-card text-2xl"></i>
+            </div>
+            <div>
+                <h2 class="text-2xl font-bold m-0">{{ 'paymentGateways.title' | translate }}</h2>
+                <span class="text-white/80 text-sm">{{ 'paymentGateways.subtitle' | translate }}</span>
+            </div>
+        </div>
+        <span [pTooltip]="ctx.isSingleContext() ? '' : ('paymentGateways.addTooltip' | translate)" tooltipPosition="left">
+            <p-button [label]="'paymentGateways.addGateway' | translate" icon="pi pi-plus" severity="contrast" [disabled]="!ctx.isSingleContext()" (onClick)="openNew()" />
+        </span>
+    </div>
+
+    <div class="p-6">
+        <p-table [value]="rows()" [loading]="loading()" styleClass="p-datatable-gridlines" [tableStyle]="{'min-width': '60rem'}">
+            <ng-template #header>
+                <tr><th>{{ 'paymentGateways.colProvider' | translate }}</th><th>{{ 'common.name' | translate }}</th><th>{{ 'paymentGateways.colMode' | translate }}</th><th>{{ 'paymentGateways.colCurrency' | translate }}</th><th>{{ 'paymentGateways.colKeys' | translate }}</th><th>{{ 'common.status' | translate }}</th><th style="width:14%"></th></tr>
+            </ng-template>
+            <ng-template #body let-g>
+                <tr>
+                    <td>
+                        <div class="flex items-center gap-2 font-medium"><i class="pi pi-credit-card text-primary"></i> {{ g.provider }}</div>
+                    </td>
+                    <td>
+                        {{ g.displayName }}
+                        @if (g.isDefault) { <p-tag [value]="'paymentGateways.default' | translate" severity="info" styleClass="ms-2" /> }
+                    </td>
+                    <td><p-tag [value]="g.mode" [severity]="g.mode === 'Live' ? 'success' : 'warn'" /></td>
+                    <td class="font-mono">{{ g.currency }}</td>
+                    <td class="text-sm">
+                        <span [class.text-green-600]="g.hasSecretKey" [class.text-red-500]="!g.hasSecretKey"><i class="pi" [ngClass]="g.hasSecretKey ? 'pi-check' : 'pi-times'"></i> API</span>
+                        <span class="ms-3" [class.text-green-600]="g.hasWebhookSecret" [class.text-red-500]="!g.hasWebhookSecret"><i class="pi" [ngClass]="g.hasWebhookSecret ? 'pi-check' : 'pi-times'"></i> Webhook</span>
+                    </td>
+                    <td><p-tag [value]="(g.isEnabled ? 'common.enabled' : 'common.disabled') | translate" [severity]="g.isEnabled ? 'success' : 'secondary'" /></td>
+                    <td>
+                        <p-button icon="pi pi-link" [rounded]="true" [text]="true" size="small" (onClick)="copyWebhook(g)" [pTooltip]="'paymentGateways.copyWebhookTooltip' | translate" tooltipPosition="left" />
+                        <p-button icon="pi pi-pencil" [rounded]="true" [text]="true" size="small" (onClick)="edit(g)" [pTooltip]="'common.edit' | translate" tooltipPosition="left" />
+                        <p-button icon="pi pi-trash" [rounded]="true" [text]="true" severity="danger" size="small" (onClick)="remove(g)" [pTooltip]="'common.delete' | translate" tooltipPosition="left" />
+                    </td>
+                </tr>
+            </ng-template>
+            <ng-template #emptymessage><tr><td colspan="7" class="text-center py-8 text-muted-color">{{ 'paymentGateways.empty' | translate }}</td></tr></ng-template>
+        </p-table>
+    </div>
+</div>
+
+<p-dialog [(visible)]="dialogVisible" [header]="(form.gatewayId ? 'paymentGateways.editGateway' : 'paymentGateways.addGateway') | translate" [modal]="true" [style]="{width: '520px'}" [draggable]="false">
+    <div class="flex flex-col gap-4 mt-2">
+        <div class="grid grid-cols-2 gap-4">
+            <div>
+                <label class="block font-medium mb-1">{{ 'paymentGateways.colProvider' | translate }}</label>
+                <p-select [options]="providers" [(ngModel)]="form.provider" optionLabel="label" optionValue="value" styleClass="w-full" appendTo="body" />
+            </div>
+            <div>
+                <label class="block font-medium mb-1">{{ 'paymentGateways.colMode' | translate }}</label>
+                <p-select [options]="modeOptions()" [(ngModel)]="form.mode" optionLabel="label" optionValue="value" styleClass="w-full" appendTo="body" />
+            </div>
+        </div>
+        <div class="grid grid-cols-2 gap-4">
+            <div>
+                <label class="block font-medium mb-1">{{ 'paymentGateways.displayName' | translate }}</label>
+                <input pInputText [(ngModel)]="form.displayName" class="w-full" placeholder="Card (Stripe)" />
+            </div>
+            <div>
+                <label class="block font-medium mb-1">{{ 'paymentGateways.colCurrency' | translate }}</label>
+                <p-select [options]="currencies" [(ngModel)]="form.currency" optionLabel="label" optionValue="value" [editable]="true" styleClass="w-full" appendTo="body" />
+            </div>
+        </div>
+        <div>
+            <label class="block font-medium mb-1">{{ 'paymentGateways.publishableKey' | translate }}</label>
+            <input pInputText [(ngModel)]="form.publicKey" class="w-full" placeholder="pk_test_..." />
+        </div>
+        <div>
+            <label class="block font-medium mb-1">{{ 'paymentGateways.secretKey' | translate }}</label>
+            <input pInputText type="password" [(ngModel)]="form.secretKey" class="w-full" [placeholder]="form.gatewayId ? ('paymentGateways.keepCurrent' | translate) : 'sk_test_...'" autocomplete="new-password" />
+        </div>
+        <div>
+            <label class="block font-medium mb-1">{{ 'paymentGateways.webhookSecret' | translate }}</label>
+            <input pInputText type="password" [(ngModel)]="form.webhookSecret" class="w-full" [placeholder]="form.gatewayId ? ('paymentGateways.keepCurrent' | translate) : 'whsec_...'" autocomplete="new-password" />
+        </div>
+        <div class="rounded-lg bg-surface-100 dark:bg-surface-800 p-3 text-sm">
+            <div class="font-medium mb-1"><i class="pi pi-link text-primary"></i> {{ 'paymentGateways.webhookEndpoint' | translate }}</div>
+            <div class="font-mono text-xs break-all text-muted-color">{{ webhookUrl(form) }}</div>
+            <div class="text-xs text-muted-color mt-1" [innerHTML]="'paymentGateways.webhookHint' | translate"></div>
+        </div>
+        <div class="flex items-center gap-6">
+            <div class="flex items-center gap-2"><p-toggleswitch [(ngModel)]="form.isEnabled" /> <span>{{ 'common.enabled' | translate }}</span></div>
+            <div class="flex items-center gap-2"><p-toggleswitch [(ngModel)]="form.isDefault" /> <span>{{ 'paymentGateways.defaultAtCheckout' | translate }}</span></div>
+        </div>
+    </div>
+    <ng-template #footer>
+        <p-button [label]="'common.cancel' | translate" icon="pi pi-times" [outlined]="true" (onClick)="dialogVisible = false" />
+        <p-button [label]="'common.save' | translate" icon="pi pi-check" [loading]="saving()" (onClick)="save()" [disabled]="!canSave() || saving()" />
+    </ng-template>
+</p-dialog>

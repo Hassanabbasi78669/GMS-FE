@@ -1,0 +1,120 @@
+<p-toast />
+<p-confirmDialog />
+
+<div class="card !p-0 overflow-hidden">
+    <div class="flex items-center justify-between gap-4 p-6"
+        style="background: linear-gradient(135deg, var(--p-primary-500), var(--p-primary-700)); color:#fff;">
+        <div class="flex items-center gap-4">
+            <div class="w-12 h-12 rounded-2xl bg-white/20 flex items-center justify-center backdrop-blur">
+                <i class="pi pi-file-edit text-2xl"></i>
+            </div>
+            <div>
+                <h2 class="text-2xl font-bold m-0">{{ 'waivers.title' | translate }}</h2>
+                <span class="text-white/80 text-sm">{{ 'waivers.subtitle' | translate }}</span>
+            </div>
+        </div>
+        <span [pTooltip]="ctx.isSingleContext() ? '' : ('waivers.addTooltip' | translate)" tooltipPosition="left">
+            <p-button [label]="'waivers.addWaiver' | translate" icon="pi pi-plus" severity="contrast" [disabled]="!ctx.isSingleContext()" (onClick)="openNew()" />
+        </span>
+    </div>
+
+    <div class="p-6">
+        <p-iconfield class="mb-4">
+            <p-inputicon class="pi pi-search" />
+            <input pInputText type="text" [(ngModel)]="searchValue" (ngModelChange)="onSearch()" [placeholder]="'waivers.searchPlaceholder' | translate" class="w-full" />
+        </p-iconfield>
+
+        <p-table #dt [value]="waivers()" [loading]="loading()" [lazy]="true" (onLazyLoad)="load($event)"
+            [paginator]="true" [rows]="rows" [totalRecords]="total()" [rowsPerPageOptions]="[10,25,50]"
+            [showCurrentPageReport]="true" [currentPageReportTemplate]="'{totalRecords} ' + ('waivers.reportSuffix' | translate)"
+            styleClass="p-datatable-gridlines" [tableStyle]="{'min-width': '60rem'}">
+
+            <ng-template #header>
+                <tr>
+                    <th>{{ 'waivers.colTitle' | translate }}</th>
+                    <th style="width:10%">{{ 'waivers.colVersion' | translate }}</th>
+                    <th style="width:12%">{{ 'common.status' | translate }}</th>
+                    <th style="width:14%">{{ 'waivers.colSignatures' | translate }}</th>
+                    <th style="width:12%">{{ 'common.actions' | translate }}</th>
+                </tr>
+            </ng-template>
+
+            <ng-template #body let-w>
+                <tr>
+                    <td class="font-medium">{{ w.title }}</td>
+                    <td><span class="font-mono text-sm">v{{ w.version }}</span></td>
+                    <td>
+                        <p-toggleswitch [ngModel]="w.isActive" (ngModelChange)="toggleActive(w, $event)" [pTooltip]="(w.isActive ? 'common.active' : 'common.inactive') | translate" tooltipPosition="top" />
+                    </td>
+                    <td>
+                        <button type="button" class="inline-flex items-center gap-2 text-primary hover:underline" (click)="viewSignatures(w)">
+                            <i class="pi pi-users text-sm"></i>
+                            <span class="font-semibold">{{ w.signatureCount }}</span>
+                        </button>
+                    </td>
+                    <td>
+                        <p-button icon="pi pi-pencil" [rounded]="true" [text]="true" size="small" (onClick)="openEdit(w)" [pTooltip]="'common.edit' | translate" tooltipPosition="top" />
+                        <p-button icon="pi pi-trash" [rounded]="true" [text]="true" severity="danger" size="small" [disabled]="w.signatureCount > 0" (onClick)="remove(w)" [pTooltip]="(w.signatureCount > 0 ? 'waivers.deleteSignedTooltip' : 'common.delete') | translate" tooltipPosition="top" />
+                    </td>
+                </tr>
+            </ng-template>
+
+            <ng-template #emptymessage><tr><td colspan="5" class="text-center py-8 text-muted-color">{{ 'waivers.emptyMessage' | translate }}</td></tr></ng-template>
+        </p-table>
+    </div>
+</div>
+
+<p-dialog [(visible)]="dialogVisible" [header]="(editing() ? 'waivers.editTitle' : 'waivers.dialogTitle') | translate" [modal]="true" [style]="{width: '640px'}" [draggable]="false">
+    <div class="flex flex-col gap-4 mt-2">
+        <div>
+            <label class="block font-medium mb-1">{{ 'waivers.colTitle' | translate }} <span class="text-red-500">*</span></label>
+            <input pInputText [(ngModel)]="form.title" class="w-full" [placeholder]="'waivers.titlePlaceholder' | translate" />
+        </div>
+        <div>
+            <label class="block font-medium mb-1">{{ 'waivers.body' | translate }} <span class="text-red-500">*</span></label>
+            <textarea pTextarea [(ngModel)]="form.body" rows="12" class="w-full" [placeholder]="'waivers.bodyPlaceholder' | translate" [autoResize]="false"></textarea>
+            <small class="text-muted-color">{{ 'waivers.bodyHint' | translate }}</small>
+        </div>
+        <div class="flex items-center justify-between">
+            <label class="font-medium">{{ 'waivers.active' | translate }}</label>
+            <p-toggleswitch [(ngModel)]="form.isActive" />
+        </div>
+    </div>
+    <ng-template #footer>
+        <p-button [label]="'common.cancel' | translate" icon="pi pi-times" [outlined]="true" (onClick)="dialogVisible = false" />
+        <p-button [label]="'common.save' | translate" icon="pi pi-check" [loading]="saving()" (onClick)="save()" [disabled]="!canSave() || saving()" />
+    </ng-template>
+</p-dialog>
+
+<p-dialog [(visible)]="sigDialogVisible" [header]="('waivers.signaturesFor' | translate) + ' ' + sigWaiverTitle()" [modal]="true" [style]="{width: '760px'}" [draggable]="false">
+    <p-table [value]="signatures()" [loading]="sigLoading()" styleClass="p-datatable-sm p-datatable-gridlines" [tableStyle]="{'min-width': '40rem'}">
+        <ng-template #header>
+            <tr>
+                <th>{{ 'waivers.sigMember' | translate }}</th>
+                <th>{{ 'waivers.sigSignedName' | translate }}</th>
+                <th>{{ 'waivers.sigSignedDate' | translate }}</th>
+                <th>{{ 'waivers.sigIp' | translate }}</th>
+                <th style="width:10%">{{ 'waivers.sigAgreed' | translate }}</th>
+            </tr>
+        </ng-template>
+        <ng-template #body let-s>
+            <tr>
+                <td><div class="font-medium">{{ s.memberName || '—' }}</div><div class="text-xs text-muted-color">{{ s.memberCode }}</div></td>
+                <td>{{ s.signedName }}</td>
+                <td class="text-sm">{{ s.signedDate | date:'medium' }}</td>
+                <td class="font-mono text-xs text-muted-color">{{ s.ipAddress || '—' }}</td>
+                <td>
+                    @if (s.agreed) {
+                        <p-tag [value]="'common.yes' | translate" severity="success" />
+                    } @else {
+                        <p-tag [value]="'common.no' | translate" severity="danger" />
+                    }
+                </td>
+            </tr>
+        </ng-template>
+        <ng-template #emptymessage><tr><td colspan="5" class="text-center py-8 text-muted-color">{{ 'waivers.noSignatures' | translate }}</td></tr></ng-template>
+    </p-table>
+    <ng-template #footer>
+        <p-button [label]="'common.close' | translate" icon="pi pi-times" [outlined]="true" (onClick)="sigDialogVisible = false" />
+    </ng-template>
+</p-dialog>

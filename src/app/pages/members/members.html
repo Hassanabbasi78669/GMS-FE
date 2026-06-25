@@ -1,0 +1,281 @@
+<p-toast />
+<p-confirmDialog />
+
+<div class="card !p-0 overflow-hidden">
+    <div class="flex items-center justify-between gap-4 p-6"
+        style="background: linear-gradient(135deg, var(--p-primary-500), var(--p-primary-700)); color:#fff;">
+        <div class="flex items-center gap-4">
+            <div class="w-12 h-12 rounded-2xl bg-white/20 flex items-center justify-center backdrop-blur">
+                <i class="pi pi-id-card text-2xl"></i>
+            </div>
+            <div>
+                <h2 class="text-2xl font-bold m-0">{{ 'members.title' | translate }}</h2>
+                <span class="text-white/80 text-sm">{{ 'members.subtitle' | translate }}</span>
+            </div>
+        </div>
+        <span [pTooltip]="ctx.isSingleContext() ? '' : ('members.addTooltip' | translate)"
+            tooltipPosition="left">
+            <p-button [label]="'members.add' | translate" icon="pi pi-plus" severity="contrast"
+                [disabled]="!ctx.isSingleContext()" (onClick)="openNew()" />
+        </span>
+    </div>
+
+    <div class="p-6">
+        @if (!ctx.isSingleContext()) {
+            <div class="mb-4 flex items-center gap-2 text-sm bg-primary-50 text-primary rounded-xl px-4 py-3">
+                <i class="pi pi-info-circle"></i>
+                <span>{{ 'members.viewingPrefix' | translate }} <b>{{ ctx.label() }}</b>. {{ 'members.viewingSuffix' | translate }}</span>
+            </div>
+        }
+
+        <p-iconfield class="mb-4">
+            <p-inputicon class="pi pi-search" />
+            <input pInputText type="text" [(ngModel)]="searchValue" (ngModelChange)="onSearch($event)"
+                [placeholder]="'members.searchPh' | translate" class="w-full" />
+        </p-iconfield>
+
+        <p-table #dt [value]="members()" [loading]="loading()" [lazy]="true" (onLazyLoad)="load($event)"
+            [paginator]="true" [rows]="rows" [totalRecords]="total()" [rowsPerPageOptions]="[10,25,50]"
+            [showCurrentPageReport]="true"
+            [currentPageReportTemplate]="'members.pageReport' | translate"
+            styleClass="p-datatable-gridlines" [tableStyle]="{'min-width': '72rem'}">
+
+            <ng-template #header>
+                <tr>
+                    <th pSortableColumn="firstName">{{ 'members.colMember' | translate }} <p-sortIcon field="firstName" /></th>
+                    <th pSortableColumn="memberCode" style="width:11%">{{ 'members.colCode' | translate }} <p-sortIcon field="memberCode" /></th>
+                    <th>{{ 'members.colPlan' | translate }}</th>
+                    <th>{{ 'members.colExpiry' | translate }}</th>
+                    <th>{{ 'members.colDues' | translate }}</th>
+                    <th pSortableColumn="status" style="width:9%">{{ 'common.status' | translate }} <p-sortIcon field="status" /></th>
+                    <th style="width:13%">{{ 'common.actions' | translate }}</th>
+                </tr>
+            </ng-template>
+
+            <ng-template #body let-m>
+                <tr class="cursor-pointer" (click)="openDetail(m)">
+                    <td>
+                        <div class="flex items-center gap-3">
+                            @if (m.profileImage) {
+                                <img [src]="m.profileImage" class="w-10 h-10 rounded-full object-cover" alt="" />
+                            } @else {
+                                <div class="w-10 h-10 rounded-full bg-primary-100 text-primary flex items-center justify-center font-semibold text-sm">
+                                    {{ initials(m) }}
+                                </div>
+                            }
+                            <div>
+                                <div class="font-semibold">{{ m.firstName }} {{ m.lastName }}</div>
+                                <div class="text-sm text-muted-color">{{ m.phone || m.email || '—' }}</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td><span class="font-mono text-sm font-semibold text-primary">{{ m.memberCode }}</span></td>
+                    <td>{{ m.currentPlanName || '—' }}</td>
+                    <td>
+                        @if (m.membershipEndDate) {
+                            <div>{{ m.membershipEndDate | date:'mediumDate' }}</div>
+                            <div class="text-xs" [class.text-red-500]="(m.daysRemaining ?? 0) < 0"
+                                [class.text-muted-color]="(m.daysRemaining ?? 0) >= 0">
+                                {{ (m.daysRemaining ?? 0) >= 0 ? ('members.daysLeft' | translate:{ days: m.daysRemaining }) : ('members.expiredAgo' | translate:{ days: -m.daysRemaining }) }}
+                            </div>
+                        } @else { <span class="text-muted-color">{{ 'members.noMembership' | translate }}</span> }
+                    </td>
+                    <td>
+                        @if (m.totalDue > 0) {
+                            <span class="font-semibold text-red-500">{{ m.totalDue | money }}</span>
+                        } @else { <span class="text-green-600">{{ 'members.clear' | translate }}</span> }
+                    </td>
+                    <td><p-tag [value]="m.status" [severity]="statusSeverity(m.status)" /></td>
+                    <td>
+                        <div class="flex gap-2">
+                            <p-button icon="pi pi-eye" [rounded]="true" [outlined]="true" severity="secondary"
+                                size="small" (onClick)="openDetail(m)" [pTooltip]="'members.open' | translate" tooltipPosition="top" />
+                            <p-button icon="pi pi-pencil" [rounded]="true" [outlined]="true" severity="info"
+                                size="small" (onClick)="editMember(m, $event)" [pTooltip]="'common.edit' | translate" tooltipPosition="top" />
+                            <p-button icon="pi pi-key" [rounded]="true" [outlined]="true" severity="help"
+                                size="small" (onClick)="openCreateLogin(m, $event)" [pTooltip]="'members.createLogin' | translate" tooltipPosition="top" />
+                            <p-button icon="pi pi-trash" [rounded]="true" [outlined]="true" severity="danger"
+                                size="small" (onClick)="confirmDelete(m, $event)" [pTooltip]="'common.delete' | translate" tooltipPosition="top" />
+                        </div>
+                    </td>
+                </tr>
+            </ng-template>
+
+            <ng-template #emptymessage>
+                <tr><td colspan="7" class="text-center py-8 text-muted-color">{{ 'members.empty' | translate }}</td></tr>
+            </ng-template>
+        </p-table>
+    </div>
+</div>
+
+<!-- Add / Edit Member Dialog -->
+<p-dialog [(visible)]="dialogVisible" [header]="(isEditing ? 'members.editTitle' : 'members.newTitle') | translate"
+    [modal]="true" [style]="{width: '820px'}" [draggable]="false">
+
+    <!-- Step indicator -->
+    <div class="flex items-center justify-between mb-6 mt-1">
+        @for (s of memberSteps; track s.n) {
+            <div class="flex items-center" [class.flex-1]="!$last">
+                <div class="flex flex-col items-center shrink-0">
+                    <div class="w-9 h-9 rounded-full flex items-center justify-center text-sm font-semibold border-2 transition-colors"
+                        [class.bg-primary]="step() >= s.n" [class.text-white]="step() >= s.n" [class.border-primary]="step() >= s.n"
+                        [class.border-surface-300]="step() < s.n" [class.text-muted-color]="step() < s.n">
+                        @if (step() > s.n) { <i class="pi pi-check text-xs"></i> } @else { {{ s.n }} }
+                    </div>
+                    <span class="text-xs mt-1" [class.text-primary]="step() === s.n" [class.text-muted-color]="step() !== s.n">{{ s.label | translate }}</span>
+                </div>
+                @if (!$last) { <div class="flex-1 h-0.5 mx-2 mb-5" [class.bg-primary]="step() > s.n" [class.bg-surface-200]="step() <= s.n"></div> }
+            </div>
+        }
+    </div>
+
+    @switch (step()) {
+        @case (1) {
+        <div class="flex flex-col gap-6">
+        <app-image-upload [label]="'members.profilePhoto' | translate" [rounded]="true" [size]="84"
+            [url]="form.profileImage ?? null" (urlChange)="form.profileImage = $event" />
+
+        <div>
+            <h4 class="font-semibold mb-3 text-primary">{{ 'members.step.personal' | translate }}</h4>
+            <div class="grid grid-cols-3 gap-4">
+                <div>
+                    <label class="block font-medium mb-1">{{ 'members.firstName' | translate }} <span class="text-red-500">*</span></label>
+                    <input pInputText [(ngModel)]="form.firstName" class="w-full" />
+                    <small class="text-muted-color">{{ 'members.firstNameHint' | translate }}</small>
+                </div>
+                <div>
+                    <label class="block font-medium mb-1">{{ 'members.lastName' | translate }} <span class="text-red-500">*</span></label>
+                    <input pInputText [(ngModel)]="form.lastName" class="w-full" />
+                    <small class="text-muted-color">{{ 'members.lastNameHint' | translate }}</small>
+                </div>
+                <div>
+                    <label class="block font-medium mb-1">{{ 'members.genderLabel' | translate }}</label>
+                    <p-select [options]="genders()" [(ngModel)]="form.gender" optionLabel="label" optionValue="value" styleClass="w-full" appendTo="body" />
+                    <small class="text-muted-color">{{ 'members.genderHint' | translate }}</small>
+                </div>
+                <div>
+                    <label class="block font-medium mb-1">{{ 'members.dob' | translate }}</label>
+                    <input pInputText type="date" [(ngModel)]="dobStr" class="w-full" />
+                    <small class="text-muted-color">{{ 'members.dobHint' | translate }}</small>
+                </div>
+                <div>
+                    <label class="block font-medium mb-1">{{ 'members.cnic' | translate }}</label>
+                    <input pInputText [(ngModel)]="form.cnic" class="w-full" />
+                    <small class="text-muted-color">{{ 'members.cnicHint' | translate }}</small>
+                </div>
+                <div>
+                    <label class="block font-medium mb-1">{{ 'members.biometric' | translate }}</label>
+                    <input pInputText [(ngModel)]="form.biometricId" class="w-full" />
+                    <small class="text-muted-color">{{ 'members.biometricHint' | translate }}</small>
+                </div>
+                <div>
+                    <label class="block font-medium mb-1">{{ 'members.occupation' | translate }}</label>
+                    <input pInputText [(ngModel)]="form.occupation" class="w-full" />
+                    <small class="text-muted-color">{{ 'members.occupationHint' | translate }}</small>
+                </div>
+            </div>
+        </div>
+        </div>
+        }
+        @case (2) {
+        <div class="flex flex-col gap-6">
+        <div>
+            <h4 class="font-semibold mb-3 text-primary">{{ 'members.step.contact' | translate }}</h4>
+            <div class="grid grid-cols-3 gap-4">
+                <div><label class="block font-medium mb-1">{{ 'members.email' | translate }}</label><input pInputText type="email" [(ngModel)]="form.email" class="w-full" /><small class="text-muted-color">{{ 'members.emailHint' | translate }}</small></div>
+                <div><label class="block font-medium mb-1">{{ 'members.phone' | translate }}</label><input pInputText [(ngModel)]="form.phone" class="w-full" /><small class="text-muted-color">{{ 'members.phoneHint' | translate }}</small></div>
+                <div><label class="block font-medium mb-1">{{ 'members.altPhone' | translate }}</label><input pInputText [(ngModel)]="form.alternatePhone" class="w-full" /><small class="text-muted-color">{{ 'members.altPhoneHint' | translate }}</small></div>
+                <div class="col-span-3"><label class="block font-medium mb-1">{{ 'members.address' | translate }}</label><input pInputText [(ngModel)]="form.address" class="w-full" /><small class="text-muted-color">{{ 'members.addressHint' | translate }}</small></div>
+                <div><label class="block font-medium mb-1">{{ 'members.city' | translate }}</label><input pInputText [(ngModel)]="form.city" class="w-full" /><small class="text-muted-color">{{ 'members.cityHint' | translate }}</small></div>
+                <div><label class="block font-medium mb-1">{{ 'members.country' | translate }}</label><input pInputText [(ngModel)]="form.country" class="w-full" /><small class="text-muted-color">{{ 'members.countryHint' | translate }}</small></div>
+            </div>
+        </div>
+
+        <div>
+            <h4 class="font-semibold mb-3 text-primary">{{ 'members.emergencyContact' | translate }}</h4>
+            <div class="grid grid-cols-3 gap-4">
+                <div><label class="block font-medium mb-1">{{ 'common.name' | translate }}</label><input pInputText [(ngModel)]="form.emergencyContactName" class="w-full" /><small class="text-muted-color">{{ 'members.emNameHint' | translate }}</small></div>
+                <div><label class="block font-medium mb-1">{{ 'members.phone' | translate }}</label><input pInputText [(ngModel)]="form.emergencyContactPhone" class="w-full" /><small class="text-muted-color">{{ 'members.emPhoneHint' | translate }}</small></div>
+                <div><label class="block font-medium mb-1">{{ 'members.relation' | translate }}</label><input pInputText [(ngModel)]="form.emergencyRelation" class="w-full" /><small class="text-muted-color">{{ 'members.relationHint' | translate }}</small></div>
+            </div>
+        </div>
+        </div>
+        }
+        @case (3) {
+        <div class="flex flex-col gap-6">
+        <div>
+            <h4 class="font-semibold mb-3 text-primary">{{ 'members.healthGoals' | translate }}</h4>
+            <div class="grid grid-cols-3 gap-4">
+                <div>
+                    <label class="block font-medium mb-1">{{ 'members.bloodGroup' | translate }}</label>
+                    <p-select [options]="bloodGroups" [(ngModel)]="form.bloodGroup" optionLabel="label" optionValue="value" [showClear]="true" placeholder="—" styleClass="w-full" appendTo="body" />
+                    <small class="text-muted-color">{{ 'members.bloodGroupHint' | translate }}</small>
+                </div>
+                <div><label class="block font-medium mb-1">{{ 'members.height' | translate }}</label><p-inputnumber [(ngModel)]="form.height" [min]="0" [maxFractionDigits]="2" styleClass="w-full" inputStyleClass="w-full" /><small class="text-muted-color">{{ 'members.heightHint' | translate }}</small></div>
+                <div><label class="block font-medium mb-1">{{ 'members.weight' | translate }}</label><p-inputnumber [(ngModel)]="form.weight" [min]="0" [maxFractionDigits]="2" styleClass="w-full" inputStyleClass="w-full" /><small class="text-muted-color">{{ 'members.weightHint' | translate }}</small></div>
+                <div><label class="block font-medium mb-1">{{ 'members.goal' | translate }}</label><input pInputText [(ngModel)]="form.goal" class="w-full" [placeholder]="'members.goalPh' | translate" /><small class="text-muted-color">{{ 'members.goalHint' | translate }}</small></div>
+                <div class="col-span-2"><label class="block font-medium mb-1">{{ 'members.medical' | translate }}</label><input pInputText [(ngModel)]="form.medicalConditions" class="w-full" /><small class="text-muted-color">{{ 'members.medicalHint' | translate }}</small></div>
+            </div>
+        </div>
+        </div>
+        }
+        @case (4) {
+        <div class="flex flex-col gap-6">
+        <div>
+            <h4 class="font-semibold mb-3 text-primary">Other</h4>
+            <div class="grid grid-cols-3 gap-4">
+                <div>
+                    <label class="block font-medium mb-1">Source</label>
+                    <p-select [options]="sources()" [(ngModel)]="form.source" optionLabel="label" optionValue="value" styleClass="w-full" appendTo="body" />
+                    <small class="text-muted-color">How the member found out about the gym.</small>
+                </div>
+                <div><label class="block font-medium mb-1">Referred By</label><input pInputText [(ngModel)]="form.referredBy" class="w-full" /><small class="text-muted-color">Who referred this member, if anyone.</small></div>
+                <div>
+                    <label class="block font-medium mb-1">Join Date</label>
+                    <input pInputText type="date" [(ngModel)]="joinStr" class="w-full" />
+                    <small class="text-muted-color">The date the member joined the gym.</small>
+                </div>
+                <div>
+                    <label class="block font-medium mb-1">Status</label>
+                    <p-select [options]="statuses()" [(ngModel)]="form.status" optionLabel="label" optionValue="value" styleClass="w-full" appendTo="body" />
+                    <small class="text-muted-color">Whether the member is active, frozen, or inactive.</small>
+                </div>
+                <div class="col-span-3"><label class="block font-medium mb-1">Notes</label><textarea pTextarea [(ngModel)]="form.notes" rows="2" class="w-full"></textarea><small class="text-muted-color">Any additional internal notes about the member.</small></div>
+            </div>
+        </div>
+        </div>
+        }
+    }
+
+    <ng-template #footer>
+        <p-button label="Cancel" icon="pi pi-times" [text]="true" (onClick)="dialogVisible = false" />
+        @if (step() > 1) {
+            <p-button label="Back" icon="pi pi-arrow-left" [outlined]="true" (onClick)="prevStep()" />
+        }
+        @if (step() < memberSteps.length) {
+            <p-button label="Next" icon="pi pi-arrow-right" iconPos="right" (onClick)="nextStep()" [disabled]="step() === 1 && !canSave()" />
+        } @else {
+            <p-button [label]="isEditing ? 'Update' : 'Create'" icon="pi pi-check" [loading]="saving()" (onClick)="save()" [disabled]="!canSave() || saving()" />
+        }
+    </ng-template>
+</p-dialog>
+
+<!-- Create Portal Login -->
+<p-dialog [(visible)]="loginDialogVisible" [header]="'Create Login — ' + loginMemberName" [modal]="true" [style]="{width: '420px'}" [draggable]="false">
+    <div class="flex flex-col gap-4 mt-2">
+        <div>
+            <label class="block font-medium mb-1">Login Email <span class="text-red-500">*</span></label>
+            <input pInputText [(ngModel)]="loginEmail" class="w-full" placeholder="member@email.com" />
+            <small class="text-muted-color">The email this member signs in with.</small>
+        </div>
+        <div>
+            <label class="block font-medium mb-1">Password <span class="text-red-500">*</span></label>
+            <input pInputText type="password" [(ngModel)]="loginPassword" class="w-full" placeholder="Temporary password" />
+            <small class="text-muted-color">Share it with them; they sign in to the member portal.</small>
+        </div>
+    </div>
+    <ng-template #footer>
+        <p-button label="Cancel" icon="pi pi-times" [outlined]="true" (onClick)="loginDialogVisible = false" />
+        <p-button label="Create Login" icon="pi pi-check" [loading]="loginSaving" (onClick)="saveLogin()" [disabled]="!loginEmail || !loginPassword || loginSaving" />
+    </ng-template>
+</p-dialog>

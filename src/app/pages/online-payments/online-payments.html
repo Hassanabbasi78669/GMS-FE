@@ -1,0 +1,57 @@
+<p-toast />
+<p-confirmDialog />
+
+<div class="card !p-0 overflow-hidden">
+    <div class="flex items-center justify-between gap-4 p-6"
+        style="background: linear-gradient(135deg, var(--p-primary-500), var(--p-primary-700)); color:#fff;">
+        <div class="flex items-center gap-4">
+            <div class="w-12 h-12 rounded-2xl bg-white/20 flex items-center justify-center backdrop-blur">
+                <i class="pi pi-credit-card text-2xl"></i>
+            </div>
+            <div>
+                <h2 class="text-2xl font-bold m-0">{{ 'onlinePayments.title' | translate }}</h2>
+                <span class="text-white/80 text-sm">{{ 'onlinePayments.subtitle' | translate }}</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="p-6">
+        <p-iconfield class="mb-4">
+            <p-inputicon class="pi pi-search" />
+            <input pInputText type="text" [(ngModel)]="searchValue" (ngModelChange)="onSearch()" [placeholder]="'onlinePayments.searchPlaceholder' | translate" class="w-full" />
+        </p-iconfield>
+
+        <p-table #dt [value]="items()" [loading]="loading()" [lazy]="true" (onLazyLoad)="load($event)"
+            [paginator]="true" [rows]="rows" [totalRecords]="total()" [rowsPerPageOptions]="[10,25,50]"
+            [showCurrentPageReport]="true" [currentPageReportTemplate]="'{totalRecords} ' + ('onlinePayments.reportSuffix' | translate)"
+            styleClass="p-datatable-gridlines" [tableStyle]="{'min-width':'70rem'}">
+
+            <ng-template #header>
+                <tr><th>{{ 'onlinePayments.colRef' | translate }}</th><th>{{ 'onlinePayments.colMember' | translate }}</th><th>{{ 'onlinePayments.colMethod' | translate }}</th><th>{{ 'onlinePayments.colFor' | translate }}</th><th>{{ 'common.amount' | translate }}</th><th>{{ 'onlinePayments.colBankRef' | translate }}</th><th>{{ 'onlinePayments.colProof' | translate }}</th><th>{{ 'common.date' | translate }}</th><th style="width:12%">{{ 'onlinePayments.colAction' | translate }}</th></tr>
+            </ng-template>
+
+            <ng-template #body let-i>
+                <tr>
+                    <td class="font-mono text-xs">{{ i.gatewayRef }}</td>
+                    <td><div class="font-medium">{{ i.memberName }}</div><div class="text-xs text-muted-color">{{ i.memberCode }}</div></td>
+                    <td><p-tag [value]="i.method" [severity]="i.method === 'Bank' ? 'info' : 'success'" /></td>
+                    <td class="text-sm">{{ i.targetType }}</td>
+                    <td class="font-semibold">{{ i.amount | money }}</td>
+                    <td class="text-sm">{{ i.bankRef || '—' }}</td>
+                    <td>@if (i.proofUrl) { <a [href]="i.proofUrl" target="_blank" class="text-primary text-sm">{{ 'onlinePayments.view' | translate }}</a> } @else { — }</td>
+                    <td class="text-sm">{{ i.createdDate | date:'short' }}</td>
+                    <td>
+                        <div class="flex gap-1">
+                            <p-button icon="pi pi-check" [rounded]="true" [text]="true" severity="success" size="small" (onClick)="confirmPay(i)" [pTooltip]="'onlinePayments.confirmTooltip' | translate" tooltipPosition="top" />
+                            <p-button icon="pi pi-times" [rounded]="true" [text]="true" severity="danger" size="small" (onClick)="rejectPay(i)" [pTooltip]="'onlinePayments.rejectTooltip' | translate" tooltipPosition="top" />
+                        </div>
+                    </td>
+                </tr>
+            </ng-template>
+
+            <ng-template #emptymessage>
+                <tr><td colspan="9" class="text-center py-8 text-muted-color">{{ 'onlinePayments.emptyMessage' | translate }}</td></tr>
+            </ng-template>
+        </p-table>
+    </div>
+</div>

@@ -1,0 +1,164 @@
+<p-toast />
+<p-confirmDialog />
+
+<div class="card !p-0 overflow-hidden">
+    <div class="flex items-center gap-4 p-6"
+        style="background: linear-gradient(135deg, var(--p-primary-500), var(--p-primary-700)); color:#fff;">
+        <div class="w-12 h-12 rounded-2xl bg-white/20 flex items-center justify-center backdrop-blur">
+            <i class="pi pi-star text-2xl"></i>
+        </div>
+        <div>
+            <h2 class="text-2xl font-bold m-0">{{ 'loyalty.title' | translate }}</h2>
+            <span class="text-white/80 text-sm">{{ 'loyalty.subtitle' | translate }}</span>
+        </div>
+    </div>
+
+    <div class="p-6">
+        <p-tabs value="points">
+            <p-tablist>
+                <p-tab value="points"><i class="pi pi-wallet mr-2"></i>{{ 'loyalty.tabPoints' | translate }}</p-tab>
+                <p-tab value="referrals"><i class="pi pi-users mr-2"></i>{{ 'loyalty.tabReferrals' | translate }}</p-tab>
+            </p-tablist>
+            <p-tabpanels>
+                <!-- ===== Points ===== -->
+                <p-tabpanel value="points">
+                    <div class="flex flex-col gap-4">
+                        <div class="flex flex-wrap items-end gap-4">
+                            <div class="flex-1 min-w-72">
+                                <label class="block font-medium mb-1">{{ 'loyalty.member' | translate }}</label>
+                                <p-select [options]="memberOptions()" [ngModel]="selectedMemberId()" (ngModelChange)="onMemberChange($event)" optionLabel="label" optionValue="value" [placeholder]="'loyalty.selectMember' | translate" [filter]="true" [showClear]="true" styleClass="w-full" appendTo="body" />
+                            </div>
+                            @if (selectedMemberId()) {
+                                <div class="flex items-center gap-2">
+                                    <p-button [label]="'loyalty.earn' | translate" icon="pi pi-plus" size="small" (onClick)="openPoints('earn')" />
+                                    <p-button [label]="'loyalty.redeem' | translate" icon="pi pi-minus" severity="warn" size="small" (onClick)="openPoints('redeem')" />
+                                    <p-button [label]="'loyalty.adjust' | translate" icon="pi pi-sliders-h" severity="secondary" size="small" (onClick)="openPoints('adjust')" />
+                                </div>
+                            }
+                        </div>
+
+                        @if (selectedMemberId()) {
+                            <div class="rounded-2xl p-6 flex items-center gap-4" style="background: var(--p-primary-50);">
+                                <i class="pi pi-star-fill text-3xl" style="color: var(--p-primary-500);"></i>
+                                <div>
+                                    <div class="text-sm text-muted-color">{{ 'loyalty.currentBalance' | translate }}</div>
+                                    <div class="text-3xl font-bold" style="color: var(--p-primary-700);">
+                                        @if (balanceLoading()) { <i class="pi pi-spin pi-spinner"></i> } @else { {{ balance() ?? 0 | number }} }
+                                        <span class="text-base font-normal text-muted-color">{{ 'loyalty.pts' | translate }}</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <p-table [value]="history()" [loading]="historyLoading()" styleClass="p-datatable-gridlines" [tableStyle]="{'min-width': '50rem'}" [paginator]="true" [rows]="10">
+                                <ng-template #header>
+                                    <tr><th>{{ 'common.date' | translate }}</th><th>{{ 'loyalty.colType' | translate }}</th><th>{{ 'loyalty.colPoints' | translate }}</th><th>{{ 'loyalty.colReason' | translate }}</th></tr>
+                                </ng-template>
+                                <ng-template #body let-h>
+                                    <tr>
+                                        <td class="text-sm">{{ h.createdDate | date:'medium' }}</td>
+                                        <td><p-tag [value]="h.type" [severity]="txnSeverity(h.type)" /></td>
+                                        <td class="font-semibold" [class.text-green-600]="h.points > 0" [class.text-red-600]="h.points < 0">{{ h.points > 0 ? '+' : '' }}{{ h.points | number }}</td>
+                                        <td class="text-sm text-muted-color">{{ h.reason || '—' }}</td>
+                                    </tr>
+                                </ng-template>
+                                <ng-template #emptymessage><tr><td colspan="4" class="text-center py-8 text-muted-color">{{ 'loyalty.noHistory' | translate }}</td></tr></ng-template>
+                            </p-table>
+                        } @else {
+                            <div class="text-center py-12 text-muted-color">
+                                <i class="pi pi-user text-4xl mb-3 block"></i>
+                                {{ 'loyalty.pickMemberHint' | translate }}
+                            </div>
+                        }
+                    </div>
+                </p-tabpanel>
+
+                <!-- ===== Referrals ===== -->
+                <p-tabpanel value="referrals">
+                    <div class="flex flex-wrap items-center justify-between gap-4 mb-4">
+                        <p-iconfield class="flex-1 min-w-72">
+                            <p-inputicon class="pi pi-search" />
+                            <input pInputText type="text" [(ngModel)]="searchValue" (ngModelChange)="onSearch()" [placeholder]="'loyalty.searchReferrals' | translate" class="w-full" />
+                        </p-iconfield>
+                        <span [pTooltip]="ctx.isSingleContext() ? '' : ('loyalty.addReferralTooltip' | translate)" tooltipPosition="left">
+                            <p-button [label]="'loyalty.addReferral' | translate" icon="pi pi-plus" [disabled]="!ctx.isSingleContext()" (onClick)="openReferral()" />
+                        </span>
+                    </div>
+
+                    <p-table #dt [value]="referrals()" [loading]="loading()" [lazy]="true" (onLazyLoad)="load($event)"
+                        [paginator]="true" [rows]="rows" [totalRecords]="total()" [rowsPerPageOptions]="[10,25,50]"
+                        [showCurrentPageReport]="true" [currentPageReportTemplate]="'{totalRecords} ' + ('loyalty.referralsSuffix' | translate)"
+                        styleClass="p-datatable-gridlines" [tableStyle]="{'min-width': '60rem'}">
+
+                        <ng-template #header>
+                            <tr><th>{{ 'loyalty.colReferrer' | translate }}</th><th>{{ 'loyalty.colReferred' | translate }}</th><th>{{ 'loyalty.colPhone' | translate }}</th><th>{{ 'loyalty.colReward' | translate }}</th><th>{{ 'common.status' | translate }}</th><th>{{ 'common.date' | translate }}</th><th style="width:8%"></th></tr>
+                        </ng-template>
+
+                        <ng-template #body let-r>
+                            <tr>
+                                <td><div class="font-medium">{{ r.referrerName }}</div><div class="text-xs text-muted-color">{{ r.referrerCode }}</div></td>
+                                <td>{{ r.referredName || '—' }}</td>
+                                <td class="text-sm">{{ r.referredPhone || '—' }}</td>
+                                <td class="font-semibold">{{ r.rewardPoints | number }}</td>
+                                <td><p-tag [value]="r.status" [severity]="referralSeverity(r.status)" /></td>
+                                <td class="text-sm text-muted-color">{{ r.createdDate | date:'mediumDate' }}</td>
+                                <td>
+                                    @if (r.status !== 'Rewarded') {
+                                        <p-button icon="pi pi-star" [rounded]="true" [text]="true" severity="success" size="small" (onClick)="rewardReferral(r)" [pTooltip]="'loyalty.rewardTooltip' | translate" tooltipPosition="left" />
+                                    }
+                                </td>
+                            </tr>
+                        </ng-template>
+
+                        <ng-template #emptymessage><tr><td colspan="7" class="text-center py-8 text-muted-color">{{ 'loyalty.noReferrals' | translate }}</td></tr></ng-template>
+                    </p-table>
+                </p-tabpanel>
+            </p-tabpanels>
+        </p-tabs>
+    </div>
+</div>
+
+<!-- Points dialog -->
+<p-dialog [(visible)]="pointsDialogVisible" [header]="pointsDialogHeader()" [modal]="true" [style]="{width: '420px'}" [draggable]="false">
+    <div class="flex flex-col gap-4 mt-2">
+        <div>
+            <label class="block font-medium mb-1">{{ 'loyalty.colPoints' | translate }} <span class="text-red-500">*</span></label>
+            <p-inputnumber [(ngModel)]="pointsForm.points" styleClass="w-full" inputStyleClass="w-full" [showButtons]="pointsMode === 'adjust'" />
+            @if (pointsMode === 'adjust') { <small class="text-muted-color">{{ 'loyalty.adjustHint' | translate }}</small> }
+        </div>
+        <div>
+            <label class="block font-medium mb-1">{{ 'loyalty.colReason' | translate }}</label>
+            <input pInputText [(ngModel)]="pointsForm.reason" class="w-full" [placeholder]="'loyalty.reasonPlaceholder' | translate" />
+        </div>
+    </div>
+    <ng-template #footer>
+        <p-button [label]="'common.cancel' | translate" icon="pi pi-times" [outlined]="true" (onClick)="pointsDialogVisible = false" />
+        <p-button [label]="'common.submit' | translate" icon="pi pi-check" [loading]="pointsSaving()" (onClick)="savePoints()" [disabled]="!canSavePoints() || pointsSaving()" />
+    </ng-template>
+</p-dialog>
+
+<!-- Referral dialog -->
+<p-dialog [(visible)]="referralDialogVisible" [header]="'loyalty.addReferral' | translate" [modal]="true" [style]="{width: '440px'}" [draggable]="false">
+    <div class="flex flex-col gap-4 mt-2">
+        <div>
+            <label class="block font-medium mb-1">{{ 'loyalty.referrer' | translate }} <span class="text-red-500">*</span></label>
+            <p-select [options]="memberOptions()" [(ngModel)]="referralForm.referrerMemberId" optionLabel="label" optionValue="value" [placeholder]="'loyalty.selectMember' | translate" [filter]="true" styleClass="w-full" appendTo="body" />
+        </div>
+        <div>
+            <label class="block font-medium mb-1">{{ 'loyalty.referredName' | translate }} <span class="text-red-500">*</span></label>
+            <input pInputText [(ngModel)]="referralForm.referredName" class="w-full" [placeholder]="'loyalty.referredNamePlaceholder' | translate" />
+        </div>
+        <div>
+            <label class="block font-medium mb-1">{{ 'loyalty.referredPhone' | translate }}</label>
+            <input pInputText [(ngModel)]="referralForm.referredPhone" class="w-full" [placeholder]="'loyalty.referredPhonePlaceholder' | translate" />
+        </div>
+        <div>
+            <label class="block font-medium mb-1">{{ 'loyalty.colReward' | translate }}</label>
+            <p-inputnumber [(ngModel)]="referralForm.rewardPoints" [min]="0" styleClass="w-full" inputStyleClass="w-full" />
+            <small class="text-muted-color">{{ 'loyalty.rewardHint' | translate }}</small>
+        </div>
+    </div>
+    <ng-template #footer>
+        <p-button [label]="'common.cancel' | translate" icon="pi pi-times" [outlined]="true" (onClick)="referralDialogVisible = false" />
+        <p-button [label]="'common.add' | translate" icon="pi pi-check" [loading]="referralSaving()" (onClick)="saveReferral()" [disabled]="!canSaveReferral() || referralSaving()" />
+    </ng-template>
+</p-dialog>

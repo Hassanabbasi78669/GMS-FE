@@ -1,0 +1,34 @@
+{
+  "en": {
+    "common": {
+      "create": "Create",
+      "update": "Update",
+      "updated": "Updated",
+      "deleted": "Deleted",
+      "deleteFailed": "Delete failed",
+      "confirmDelete": "Confirm Delete",
+      "success": "Success",
+      "error": "Error",
+      "failed": "Failed",
+      "operationFailed": "Operation failed"
+    },
+    "memberAttendance": { "notes": "Notes" },
+    "staffPortal": { "leaveType": "Leave Type" }
+  },
+  "ar": {
+    "common": {
+      "create": "إنشاء",
+      "update": "تحديث",
+      "updated": "تم التحديث",
+      "deleted": "تم الحذف",
+      "deleteFailed": "فشل الحذف",
+      "confirmDelete": "تأكيد الحذف",
+      "success": "نجاح",
+      "error": "خطأ",
+      "failed": "فشل",
+      "operationFailed": "فشلت العملية"
+    },
+    "memberAttendance": { "notes": "ملاحظات" },
+    "staffPortal": { "leaveType": "نوع الإجازة" }
+  }
+}

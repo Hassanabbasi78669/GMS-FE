@@ -1,0 +1,132 @@
+<p-toast />
+<p-confirmDialog />
+
+<div class="card !p-0 overflow-hidden">
+    <div class="flex items-center justify-between gap-4 p-6"
+        style="background: linear-gradient(135deg, var(--p-primary-500), var(--p-primary-700)); color:#fff;">
+        <div class="flex items-center gap-4">
+            <div class="w-12 h-12 rounded-2xl bg-white/20 flex items-center justify-center backdrop-blur">
+                <i class="pi pi-clock text-2xl"></i>
+            </div>
+            <div>
+                <h2 class="text-2xl font-bold m-0">{{ 'shifts.title' | translate }}</h2>
+                <span class="text-white/80 text-sm">{{ 'shifts.subtitle' | translate }}</span>
+            </div>
+        </div>
+        <p-button [label]="'shifts.addShift' | translate" icon="pi pi-plus" severity="contrast" (onClick)="openNew()" />
+    </div>
+
+    <div class="p-6">
+        <p-iconfield class="mb-4">
+            <p-inputicon class="pi pi-search" />
+            <input pInputText type="text" [(ngModel)]="searchValue" (ngModelChange)="onSearch($event)" [placeholder]="'shifts.searchPlaceholder' | translate" class="w-full" />
+        </p-iconfield>
+
+        <p-table #dt [value]="shifts()" [loading]="loading()" [lazy]="true" (onLazyLoad)="load($event)"
+            [paginator]="true" [rows]="rows" [totalRecords]="total()" [rowsPerPageOptions]="[10,25,50]"
+            [showCurrentPageReport]="true" currentPageReportTemplate="Showing {first} to {last} of {totalRecords}"
+            styleClass="p-datatable-gridlines" [tableStyle]="{'min-width': '60rem'}">
+
+            <ng-template #header>
+                <tr>
+                    <th style="width:10%">{{ 'shifts.code' | translate }}</th>
+                    <th>{{ 'shifts.shift' | translate }}</th>
+                    <th style="width:12%">{{ 'shifts.type' | translate }}</th>
+                    <th style="width:16%">{{ 'shifts.timing' | translate }}</th>
+                    <th style="width:9%" class="text-center">{{ 'shifts.grace' | translate }}</th>
+                    <th style="width:9%">{{ 'common.status' | translate }}</th>
+                    <th style="width:12%">{{ 'common.actions' | translate }}</th>
+                </tr>
+            </ng-template>
+
+            <ng-template #body let-s>
+                <tr>
+                    <td><span class="font-mono text-sm font-semibold text-primary">{{ s.shiftCode }}</span></td>
+                    <td>
+                        <div class="flex items-center gap-2">
+                            <span class="w-3 h-3 rounded-full" [style.background]="s.color || '#3b82f6'"></span>
+                            <span class="font-semibold">{{ s.shiftName }}</span>
+                        </div>
+                    </td>
+                    <td><p-tag [value]="s.shiftType" severity="secondary" /></td>
+                    <td>{{ (s.startTime || '') | slice:0:5 }} – {{ (s.endTime || '') | slice:0:5 }}</td>
+                    <td class="text-center">{{ s.gracePeriodMinutes }}m</td>
+                    <td><p-tag [value]="(s.isActive ? 'shifts.active' : 'shifts.inactive') | translate" [severity]="s.isActive ? 'success' : 'danger'" /></td>
+                    <td>
+                        <div class="flex gap-2">
+                            <p-button icon="pi pi-pencil" [rounded]="true" [outlined]="true" severity="info" size="small" (onClick)="editShift(s)" [pTooltip]="'common.edit' | translate" tooltipPosition="top" />
+                            <p-button [icon]="s.isActive ? 'pi pi-eye-slash' : 'pi pi-eye'" [rounded]="true" [outlined]="true" [severity]="s.isActive ? 'warn' : 'success'" size="small" (onClick)="toggleStatus(s)" tooltipPosition="top" />
+                            <p-button icon="pi pi-trash" [rounded]="true" [outlined]="true" severity="danger" size="small" (onClick)="confirmDelete(s)" [pTooltip]="'common.delete' | translate" tooltipPosition="top" />
+                        </div>
+                    </td>
+                </tr>
+            </ng-template>
+
+            <ng-template #emptymessage>
+                <tr><td colspan="7" class="text-center py-8 text-muted-color">{{ 'shifts.noShifts' | translate }}</td></tr>
+            </ng-template>
+        </p-table>
+    </div>
+</div>
+
+<!-- Add / Edit Dialog -->
+<p-dialog [(visible)]="dialogVisible" [header]="(isEditing ? 'shifts.editShift' : 'shifts.newShift') | translate" [modal]="true" [style]="{width: '560px'}" [draggable]="false">
+    <div class="grid grid-cols-2 gap-4 mt-2">
+        <div class="col-span-2">
+            <label class="block font-medium mb-1">{{ 'shifts.company' | translate }} <span class="text-red-500">*</span></label>
+            <p-select [options]="companyOptions()" [(ngModel)]="form.companyId" optionLabel="label" optionValue="value" [placeholder]="'shifts.selectCompany' | translate" [filter]="true" styleClass="w-full" appendTo="body" />
+            <small class="text-muted-color">{{ 'shifts.companyHint' | translate }}</small>
+        </div>
+        <div class="col-span-2">
+            <label class="block font-medium mb-1">{{ 'shifts.shiftName' | translate }} <span class="text-red-500">*</span></label>
+            <input pInputText [(ngModel)]="form.shiftName" class="w-full" [placeholder]="'shifts.shiftNamePlaceholder' | translate" />
+            <small class="text-muted-color">{{ 'shifts.shiftNameHint' | translate }}</small>
+        </div>
+        <div>
+            <label class="block font-medium mb-1">{{ 'shifts.type' | translate }}</label>
+            <p-select [options]="shiftTypes" [(ngModel)]="form.shiftType" optionLabel="label" optionValue="value" styleClass="w-full" appendTo="body" />
+            <small class="text-muted-color">{{ 'shifts.typeHint' | translate }}</small>
+        </div>
+        <div>
+            <label class="block font-medium mb-1">{{ 'shifts.color' | translate }}</label>
+            <p-select [options]="colors" [(ngModel)]="form.color" optionLabel="label" optionValue="value" styleClass="w-full" appendTo="body" />
+            <small class="text-muted-color">{{ 'shifts.colorHint' | translate }}</small>
+        </div>
+        <div>
+            <label class="block font-medium mb-1">{{ 'shifts.startTime' | translate }} <span class="text-red-500">*</span></label>
+            <input pInputText type="time" [(ngModel)]="startStr" class="w-full" />
+            <small class="text-muted-color">{{ 'shifts.startTimeHint' | translate }}</small>
+        </div>
+        <div>
+            <label class="block font-medium mb-1">{{ 'shifts.endTime' | translate }} <span class="text-red-500">*</span></label>
+            <input pInputText type="time" [(ngModel)]="endStr" class="w-full" />
+            <small class="text-muted-color">{{ 'shifts.endTimeHint' | translate }}</small>
+        </div>
+        <div>
+            <label class="block font-medium mb-1">{{ 'shifts.graceMin' | translate }}</label>
+            <p-inputnumber [(ngModel)]="form.gracePeriodMinutes" [min]="0" [showButtons]="true" styleClass="w-full" inputStyleClass="w-full" />
+            <small class="text-muted-color">{{ 'shifts.graceMinHint' | translate }}</small>
+        </div>
+        <div>
+            <label class="block font-medium mb-1">{{ 'shifts.breakMin' | translate }}</label>
+            <p-inputnumber [(ngModel)]="form.breakMinutes" [min]="0" [showButtons]="true" styleClass="w-full" inputStyleClass="w-full" />
+            <small class="text-muted-color">{{ 'shifts.breakMinHint' | translate }}</small>
+        </div>
+        <div class="col-span-2">
+            <div class="flex items-center gap-3">
+                <p-toggleswitch [(ngModel)]="form.isActive" />
+                <span class="font-medium">{{ (form.isActive ? 'shifts.active' : 'shifts.inactive') | translate }}</span>
+            </div>
+            <small class="text-muted-color">{{ 'shifts.activeHint' | translate }}</small>
+        </div>
+        <div class="col-span-2">
+            <label class="block font-medium mb-1">{{ 'staff.notes' | translate }}</label>
+            <textarea pTextarea [(ngModel)]="form.notes" rows="2" class="w-full"></textarea>
+            <small class="text-muted-color">{{ 'shifts.notesHint' | translate }}</small>
+        </div>
+    </div>
+    <ng-template #footer>
+        <p-button [label]="'common.cancel' | translate" icon="pi pi-times" [outlined]="true" (onClick)="dialogVisible = false" />
+        <p-button [label]="(isEditing ? 'common.save' : 'common.add') | translate" icon="pi pi-check" [loading]="saving()" (onClick)="save()" [disabled]="!canSave() || saving()" />
+    </ng-template>
+</p-dialog>

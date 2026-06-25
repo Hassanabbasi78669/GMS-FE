@@ -1,0 +1,160 @@
+<p-toast />
+
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+    <!-- Catalog -->
+    <div class="lg:col-span-2 card !p-0 overflow-hidden flex flex-col">
+        <div class="flex items-center justify-between gap-4 p-4"
+            style="background: linear-gradient(135deg, var(--p-primary-500), var(--p-primary-700)); color:#fff;">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center backdrop-blur"><i class="pi pi-shopping-cart text-xl"></i></div>
+                <div>
+                    <h2 class="text-xl font-bold m-0">{{ 'pos.title' | translate }}</h2>
+                    <span class="text-white/80 text-sm">{{ 'pos.subtitle' | translate }}</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="p-4">
+            <p-iconfield class="mb-3">
+                <p-inputicon class="pi pi-search" />
+                <input pInputText type="text" [ngModel]="search()" (ngModelChange)="search.set($event)" [placeholder]="'pos.searchPlaceholder' | translate" class="w-full" />
+            </p-iconfield>
+
+            <!-- Category chips -->
+            <div class="flex gap-2 flex-wrap mb-4">
+                @for (c of categories(); track c) {
+                    <button type="button"
+                        class="px-3 py-1.5 rounded-full text-sm border transition-colors"
+                        [class.bg-primary]="activeCategory() === c"
+                        [class.text-white]="activeCategory() === c"
+                        [class.border-primary]="activeCategory() === c"
+                        [class.border-surface-300]="activeCategory() !== c"
+                        [class.dark:border-surface-700]="activeCategory() !== c"
+                        (click)="activeCategory.set(c)">{{ categoryLabel(c) }}</button>
+                }
+            </div>
+
+            <!-- Item grid -->
+            <div class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3">
+                @for (i of filteredItems(); track i.itemId) {
+                    <button type="button"
+                        class="text-start rounded-xl border border-surface-200 dark:border-surface-700 overflow-hidden hover:border-primary hover:shadow-sm transition-all"
+                        (click)="addToCart(i)">
+                        @if (i.imageUrl) {
+                            <img [src]="i.imageUrl" class="w-full h-24 object-cover" alt="" />
+                        } @else {
+                            <div class="w-full h-24 bg-surface-100 dark:bg-surface-800 flex items-center justify-center text-muted-color"><i class="pi pi-box text-2xl"></i></div>
+                        }
+                        <div class="p-3">
+                            <div class="font-semibold leading-tight">{{ i.itemName }}</div>
+                            <div class="text-xs text-muted-color mt-0.5">{{ i.category || ('pos.uncategorized' | translate) }}</div>
+                            <div class="flex items-center justify-between mt-2">
+                                <span class="font-bold text-primary">{{ i.salePrice | money }}</span>
+                                <span class="text-xs" [class.text-red-500]="i.quantityOnHand <= 0">{{ i.quantityOnHand | number:'1.0-0' }} {{ i.unit || '' }}</span>
+                            </div>
+                        </div>
+                    </button>
+                }
+                @if (filteredItems().length === 0) {
+                    <div class="col-span-full text-center py-10 text-muted-color">{{ 'pos.noItems' | translate }}</div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- Cart / checkout -->
+    <div class="card flex flex-col gap-3">
+        <div class="flex items-center justify-between">
+            <h3 class="font-bold m-0"><i class="pi pi-receipt me-2"></i>{{ 'pos.cart' | translate }}</h3>
+            @if (cart().length) { <button class="text-sm text-red-500" (click)="clearCart()">{{ 'common.clear' | translate }}</button> }
+        </div>
+
+        <!-- Lines -->
+        <div class="flex flex-col gap-2 max-h-72 overflow-auto">
+            @for (l of cart(); track l.item.itemId + l.sellAs) {
+                <div class="rounded-lg border border-surface-200 dark:border-surface-700 p-2">
+                    <div class="flex justify-between items-start gap-2">
+                        <div class="font-medium text-sm">{{ l.item.itemName }}</div>
+                        <button class="text-red-500 text-xs" (click)="remove(l)"><i class="pi pi-times"></i></button>
+                    </div>
+                    <div class="flex items-center justify-between gap-2 mt-1">
+                        @if (l.item.packSize > 1) {
+                            <p-select [options]="sellAsOptions(l)" [(ngModel)]="l.sellAs" optionLabel="label" optionValue="value" styleClass="w-28" appendTo="body" (onChange)="cart.set([...cart()])" />
+                        } @else { <span class="text-xs text-muted-color">{{ l.item.unit || ('pos.unit' | translate) }}</span> }
+                        <div class="flex items-center gap-1">
+                            <button class="w-6 h-6 rounded border" (click)="dec(l)">−</button>
+                            <span class="w-7 text-center">{{ l.quantity }}</span>
+                            <button class="w-6 h-6 rounded border" (click)="inc(l)">+</button>
+                        </div>
+                        <span class="font-semibold text-sm w-16 text-end">{{ lineTotal(l) | money }}</span>
+                    </div>
+                </div>
+            }
+            @if (!cart().length) { <div class="text-center text-muted-color text-sm py-6">{{ 'pos.emptyCart' | translate }}</div> }
+        </div>
+
+        <!-- Buyer -->
+        <div class="border-t border-surface-200 dark:border-surface-700 pt-3 flex flex-col gap-2">
+            <p-select [options]="customerTypes()" [(ngModel)]="customerType" (onChange)="onCustomerTypeChange()" optionLabel="label" optionValue="value" styleClass="w-full" appendTo="body" />
+            @if (customerType === 'Member') {
+                <p-select [options]="memberOptions()" [(ngModel)]="memberId" optionLabel="label" optionValue="value" [placeholder]="'pos.selectMember' | translate" [filter]="true" styleClass="w-full" appendTo="body" />
+            } @else if (customerType === 'Staff') {
+                <p-select [options]="staffOptions()" [(ngModel)]="staffId" optionLabel="label" optionValue="value" [placeholder]="'pos.selectStaff' | translate" [filter]="true" styleClass="w-full" appendTo="body" />
+            } @else {
+                <input pInputText [(ngModel)]="customerName" [placeholder]="'pos.customerName' | translate" class="w-full" />
+                <input pInputText [(ngModel)]="customerPhone" [placeholder]="'pos.customerPhone' | translate" class="w-full" />
+            }
+        </div>
+
+        <!-- Payment -->
+        <div class="flex items-center gap-2">
+            <label class="text-sm text-muted-color w-20">{{ 'pos.payment' | translate }}</label>
+            @if (customerType === 'Member') {
+                <p-select [options]="paymentModeOptions()" [(ngModel)]="paymentMode" optionLabel="label" optionValue="value" styleClass="w-full" appendTo="body" />
+            } @else {
+                <span class="text-sm">{{ 'pos.payNow' | translate }}</span>
+            }
+        </div>
+        @if (customerType === 'Member') {
+            <small class="text-muted-color -mt-1">{{ 'pos.paymentHint' | translate }}</small>
+        }
+        @if (paymentMode === 'Immediate') {
+            <div class="flex items-center gap-2">
+                <label class="text-sm text-muted-color w-20">{{ 'pos.method2' | translate }}</label>
+                <p-select [options]="methods()" [(ngModel)]="method" optionLabel="label" optionValue="value" styleClass="w-full" appendTo="body" />
+            </div>
+        }
+
+        <!-- Accounting (optional) -->
+        <button class="text-sm text-primary text-start" (click)="showAccounting = !showAccounting">
+            <i class="pi" [class.pi-chevron-right]="!showAccounting" [class.pi-chevron-down]="showAccounting"></i> {{ 'pos.postToAccounting' | translate }}
+        </button>
+        @if (showAccounting) {
+            <div class="flex flex-col gap-2 text-sm">
+                @if (paymentMode === 'Dues') {
+                    <p-select [options]="assetAccounts()" [(ngModel)]="acc.receivableAccountId" optionLabel="label" optionValue="value" [placeholder]="'pos.accReceivable' | translate" [showClear]="true" styleClass="w-full" appendTo="body" />
+                } @else {
+                    <p-select [options]="assetAccounts()" [(ngModel)]="acc.depositAccountId" optionLabel="label" optionValue="value" [placeholder]="'pos.accDeposit' | translate" [showClear]="true" styleClass="w-full" appendTo="body" />
+                }
+                <p-select [options]="incomeAccounts()" [(ngModel)]="acc.incomeAccountId" optionLabel="label" optionValue="value" [placeholder]="'pos.accSalesIncome' | translate" [showClear]="true" styleClass="w-full" appendTo="body" />
+                <p-select [options]="liabilityAccounts()" [(ngModel)]="acc.taxAccountId" optionLabel="label" optionValue="value" [placeholder]="'pos.accTaxPayable' | translate" [showClear]="true" styleClass="w-full" appendTo="body" />
+                <p-select [options]="expenseAccounts()" [(ngModel)]="acc.cogsAccountId" optionLabel="label" optionValue="value" [placeholder]="'pos.accCogs' | translate" [showClear]="true" styleClass="w-full" appendTo="body" />
+                <p-select [options]="assetAccounts()" [(ngModel)]="acc.inventoryAccountId" optionLabel="label" optionValue="value" [placeholder]="'pos.accInventory' | translate" [showClear]="true" styleClass="w-full" appendTo="body" />
+            </div>
+        }
+
+        <!-- Totals -->
+        <div class="border-t border-surface-200 dark:border-surface-700 pt-3 flex flex-col gap-1 text-sm">
+            <div class="flex justify-between"><span class="text-muted-color">{{ 'pos.subtotal' | translate }}</span><span>{{ subTotal() | money }}</span></div>
+            <div class="flex justify-between"><span class="text-muted-color">{{ 'pos.tax' | translate }}</span><span>{{ taxAmount() | money }}</span></div>
+            <div class="flex justify-between text-lg font-bold"><span>{{ 'pos.total' | translate }}</span><span class="text-primary">{{ grandTotal() | money }}</span></div>
+        </div>
+
+        <label class="flex items-center gap-2 text-sm cursor-pointer">
+            <p-checkbox [(ngModel)]="printSlip" [binary]="true" />
+            <span>{{ 'pos.printSlip' | translate }}</span>
+        </label>
+
+        <p-button [label]="('pos.completeSale' | translate) + ' — ' + (grandTotal() | money)" icon="pi pi-check" styleClass="w-full" [loading]="saving()" (onClick)="complete()" [disabled]="!canComplete() || saving()" />
+    </div>
+</div>

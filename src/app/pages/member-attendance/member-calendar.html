@@ -1,0 +1,79 @@
+<p-toast />
+<p-confirmDialog />
+
+<div class="card !p-0 overflow-hidden">
+    <div class="flex items-center justify-between gap-4 p-6 flex-wrap"
+        style="background: linear-gradient(135deg, var(--p-primary-500), var(--p-primary-700)); color:#fff;">
+        <div class="flex items-center gap-4">
+            <div class="w-12 h-12 rounded-2xl bg-white/20 flex items-center justify-center backdrop-blur">
+                <i class="pi pi-calendar text-2xl"></i>
+            </div>
+            <div>
+                <h2 class="text-2xl font-bold m-0">{{ 'memberAttendance.calendar.title' | translate }}</h2>
+                <span class="text-white/80 text-sm">{{ 'memberAttendance.calendar.subtitle' | translate }}</span>
+            </div>
+        </div>
+        <p-select [options]="memberOptions()" [(ngModel)]="memberId" (onChange)="onMember()" optionLabel="label" optionValue="value"
+            [placeholder]="'memberAttendance.calendar.selectMember' | translate" [filter]="true" styleClass="w-72 max-w-full" appendTo="body" />
+    </div>
+
+    <div class="p-6">
+        @if (!memberId) {
+            <div class="text-center py-16 text-muted-color">{{ 'memberAttendance.calendar.pickMember' | translate }}</div>
+        } @else {
+            <div class="flex items-center justify-between mb-4">
+                <p-button icon="pi pi-chevron-left" [text]="true" (onClick)="prevMonth()" />
+                <div class="text-center">
+                    <div class="font-bold text-lg">{{ monthLabel() }}</div>
+                    <div class="text-xs text-muted-color">{{ totalVisits() }} {{ 'memberAttendance.calendar.visits' | translate }}{{ graceVisits() ? ' · ' + graceVisits() + ' ' + ('memberAttendance.calendar.grace' | translate) : '' }}</div>
+                </div>
+                <p-button icon="pi pi-chevron-right" [text]="true" (onClick)="nextMonth()" />
+            </div>
+
+            <div class="grid grid-cols-7 gap-1 text-center text-xs font-semibold text-muted-color mb-1">
+                @for (w of weekdays; track w) { <div class="py-1">{{ 'memberAttendance.calendar.' + w | translate }}</div> }
+            </div>
+
+            <div class="flex flex-col gap-1">
+                @for (week of weeks(); track $index) {
+                    <div class="grid grid-cols-7 gap-1">
+                        @for (cell of week; track $index) {
+                            @if (cell) {
+                                <div class="min-h-20 rounded-lg border p-1.5 text-start transition-colors"
+                                    [class.border-primary]="isToday(cell.iso)"
+                                    [class.border-surface-200]="!isToday(cell.iso)"
+                                    [class.dark:border-surface-700]="!isToday(cell.iso)"
+                                    [class.bg-surface-50]="cell.entries.length"
+                                    [class.dark:bg-surface-800]="cell.entries.length"
+                                    [class.cursor-pointer]="!isFuture(cell.iso)"
+                                    [class.hover:border-primary]="!isFuture(cell.iso)"
+                                    [class.opacity-50]="isFuture(cell.iso)"
+                                    (click)="onDayClick(cell)"
+                                    [pTooltip]="isFuture(cell.iso) ? '' : (cell.entries.length && !cell.entries[cell.entries.length-1].checkOutTime ? ('memberAttendance.calendar.clickToCheckOut' | translate) : ('memberAttendance.calendar.clickToCheckIn' | translate))"
+                                    tooltipPosition="top">
+                                    <div class="text-xs font-semibold" [class.text-primary]="isToday(cell.iso)">{{ cell.day }}</div>
+                                    @for (e of cell.entries; track e.attendanceId) {
+                                        <div class="mt-1 rounded px-1 py-0.5 text-[10px] leading-tight"
+                                            [class.bg-amber-100]="e.isGrace" [class.text-amber-700]="e.isGrace"
+                                            [class.bg-primary-100]="!e.isGrace" [class.text-primary-700]="!e.isGrace">
+                                            <i class="pi pi-sign-in text-[9px]"></i> {{ time(e.checkInTime) }}
+                                            @if (e.checkOutTime) { <span class="opacity-70"> → {{ time(e.checkOutTime) }}</span> }
+                                            @if (e.isGrace) { <i class="pi pi-star-fill text-[8px] ms-0.5"></i> }
+                                        </div>
+                                    }
+                                </div>
+                            } @else {
+                                <div class="min-h-20"></div>
+                            }
+                        }
+                    </div>
+                }
+            </div>
+
+            <div class="flex gap-4 mt-4 text-xs text-muted-color">
+                <span><span class="inline-block w-3 h-3 rounded bg-primary-100 me-1 align-middle"></span>{{ 'memberAttendance.calendar.checkInLegend' | translate }}</span>
+                <span><span class="inline-block w-3 h-3 rounded bg-amber-100 me-1 align-middle"></span>{{ 'memberAttendance.calendar.graceEntry' | translate }}</span>
+            </div>
+        }
+    </div>
+</div>

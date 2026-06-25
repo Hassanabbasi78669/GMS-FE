@@ -1,0 +1,16 @@
+{
+  "en": {
+    "company": {
+      "currency": "Currency",
+      "currencyPlaceholder": "Select a currency",
+      "currencyHint": "Currency used for this company's invoices and reports."
+    }
+  },
+  "ar": {
+    "company": {
+      "currency": "العملة",
+      "currencyPlaceholder": "اختر عملة",
+      "currencyHint": "العملة المستخدمة في فواتير وتقارير هذه الشركة."
+    }
+  }
+}

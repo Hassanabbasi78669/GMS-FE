@@ -1,0 +1,233 @@
+<p-toast />
+
+<!-- Shared nav (used by desktop sidebar + mobile drawer) -->
+<ng-template #navList>
+    <nav class="flex flex-col gap-1">
+        @for (t of tabs(); track t.key) {
+            <button type="button" (click)="selectSection(t.key)"
+                class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-start transition-colors"
+                [class.bg-primary]="activeTab() === t.key"
+                [class.text-white]="activeTab() === t.key"
+                [class.text-muted-color]="activeTab() !== t.key"
+                [class.hover:bg-surface-100]="activeTab() !== t.key"
+                [class.dark:hover:bg-surface-800]="activeTab() !== t.key">
+                <i [class]="t.icon"></i> {{ t.label | translate }}
+            </button>
+        }
+    </nav>
+</ng-template>
+
+<div class="flex gap-4">
+    <!-- Desktop left menu -->
+    <aside class="hidden lg:block w-56 shrink-0">
+        <div class="card !p-3 sticky top-4">
+            <ng-container *ngTemplateOutlet="navList" />
+        </div>
+    </aside>
+
+    <!-- Content -->
+    <main class="flex-1 min-w-0">
+        <div class="card !p-0 overflow-hidden">
+            <div class="flex items-center gap-3 p-4 border-b border-surface-200 dark:border-surface-700">
+                <p-button class="lg:hidden" icon="pi pi-bars" [text]="true" severity="secondary" (onClick)="drawerOpen = true" />
+                <h3 class="font-bold m-0">{{ currentLabel() | translate }}</h3>
+                <span class="flex-1"></span>
+                @if (activeTab() === 'leaves') {
+                    <p-button [label]="'staffPortal.applyLeave' | translate" icon="pi pi-plus" size="small" (onClick)="openLeave()" />
+                }
+            </div>
+
+            <div class="p-4 md:p-6 overflow-x-auto">
+                @switch (activeTab()) {
+
+                    @case ('profile') {
+                        @if (profile(); as p) {
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                                <div>
+                                    <h4 class="font-semibold text-primary mb-3">{{ 'staffPortal.personal' | translate }}</h4>
+                                    <dl class="flex flex-col gap-2 text-sm">
+                                        <div class="flex justify-between"><dt class="text-muted-color">{{ 'common.name' | translate }}</dt><dd>{{ p.firstName }} {{ p.lastName }}</dd></div>
+                                        <div class="flex justify-between"><dt class="text-muted-color">{{ 'staffPortal.code' | translate }}</dt><dd>{{ p.staffCode }}</dd></div>
+                                        <div class="flex justify-between"><dt class="text-muted-color">{{ 'staffPortal.designation' | translate }}</dt><dd>{{ p.designation || '—' }}</dd></div>
+                                        <div class="flex justify-between"><dt class="text-muted-color">{{ 'staffPortal.department' | translate }}</dt><dd>{{ p.department || '—' }}</dd></div>
+                                    </dl>
+                                </div>
+                                <div>
+                                    <h4 class="font-semibold text-primary mb-3">{{ 'staffPortal.contact' | translate }}</h4>
+                                    <dl class="flex flex-col gap-2 text-sm">
+                                        <div class="flex justify-between"><dt class="text-muted-color">{{ 'staffPortal.email' | translate }}</dt><dd>{{ p.email || '—' }}</dd></div>
+                                        <div class="flex justify-between"><dt class="text-muted-color">{{ 'staffPortal.phone' | translate }}</dt><dd>{{ p.phone || '—' }}</dd></div>
+                                        <div class="flex justify-between"><dt class="text-muted-color">{{ 'staffPortal.city' | translate }}</dt><dd>{{ p.city || '—' }}</dd></div>
+                                    </dl>
+                                </div>
+                                <div>
+                                    <h4 class="font-semibold text-primary mb-3">{{ 'staffPortal.employment' | translate }}</h4>
+                                    <dl class="flex flex-col gap-2 text-sm">
+                                        <div class="flex justify-between"><dt class="text-muted-color">{{ 'staffPortal.joinDate' | translate }}</dt><dd>{{ p.joinDate ? (p.joinDate | date:'mediumDate') : '—' }}</dd></div>
+                                        <div class="flex justify-between"><dt class="text-muted-color">{{ 'staffPortal.salary' | translate }}</dt><dd>{{ p.salary | number:'1.0-2' }}</dd></div>
+                                        <div class="flex justify-between"><dt class="text-muted-color">{{ 'staffPortal.trainer' | translate }}</dt><dd>{{ p.isTrainer ? ('common.yes' | translate) : ('common.no' | translate) }}</dd></div>
+                                        <div class="flex justify-between"><dt class="text-muted-color">{{ 'common.status' | translate }}</dt><dd><p-tag [value]="p.status" [severity]="statusSeverity(p.status)" /></dd></div>
+                                    </dl>
+                                </div>
+                            </div>
+                        }
+                    }
+
+                    @case ('attendance') {
+                        <p-table [value]="attendance()" styleClass="p-datatable-gridlines p-datatable-sm" [paginator]="attendance().length > 15" [rows]="15">
+                            <ng-template #header><tr><th>{{ 'common.date' | translate }}</th><th>{{ 'staffPortal.colShift' | translate }}</th><th>{{ 'common.status' | translate }}</th><th>{{ 'staffPortal.colHours' | translate }}</th><th>{{ 'staffPortal.colLate' | translate }}</th><th>{{ 'staffPortal.colOT' | translate }}</th></tr></ng-template>
+                            <ng-template #body let-a>
+                                <tr>
+                                    <td>{{ a.attendanceDate | date:'mediumDate' }}</td>
+                                    <td>{{ a.shiftName || '—' }}</td>
+                                    <td><p-tag [value]="a.status" [severity]="statusSeverity(a.status)" /></td>
+                                    <td>{{ a.hoursWorked | number:'1.0-2' }}</td>
+                                    <td [class.text-red-500]="a.lateMinutes > 0">{{ a.lateMinutes }}m</td>
+                                    <td>{{ a.overtimeMinutes }}m</td>
+                                </tr>
+                            </ng-template>
+                            <ng-template #emptymessage><tr><td colspan="6" class="text-center py-8 text-muted-color">{{ 'staffPortal.noAttendance' | translate }}</td></tr></ng-template>
+                        </p-table>
+                    }
+
+                    @case ('leaves') {
+                        <p-table [value]="leaves()" styleClass="p-datatable-gridlines p-datatable-sm">
+                            <ng-template #header><tr><th>{{ 'staffPortal.colType' | translate }}</th><th>{{ 'staffPortal.colPeriod' | translate }}</th><th>{{ 'staffPortal.colDays' | translate }}</th><th>{{ 'staffPortal.colReason' | translate }}</th><th>{{ 'common.status' | translate }}</th></tr></ng-template>
+                            <ng-template #body let-l>
+                                <tr>
+                                    <td>{{ l.leaveType }}</td>
+                                    <td class="text-sm">{{ l.startDate | date:'mediumDate' }} → {{ l.endDate | date:'mediumDate' }}</td>
+                                    <td>{{ l.days }}</td>
+                                    <td class="text-sm text-muted-color">{{ l.reason || '—' }}</td>
+                                    <td><p-tag [value]="l.status" [severity]="statusSeverity(l.status)" /></td>
+                                </tr>
+                            </ng-template>
+                            <ng-template #emptymessage><tr><td colspan="5" class="text-center py-8 text-muted-color">{{ 'staffPortal.noLeaves' | translate }}</td></tr></ng-template>
+                        </p-table>
+                    }
+
+                    @case ('shifts') {
+                        <p-table [value]="roster()" styleClass="p-datatable-gridlines p-datatable-sm">
+                            <ng-template #header><tr><th>{{ 'common.date' | translate }}</th><th>{{ 'staffPortal.colShift' | translate }}</th></tr></ng-template>
+                            <ng-template #body let-r>
+                                <tr>
+                                    <td>{{ r.rosterDate | date:'EEE, MMM d' }}</td>
+                                    <td><span class="inline-block w-2 h-2 rounded-full me-2" [style.background]="r.color || 'var(--p-primary-color)'"></span>{{ r.shiftName }}</td>
+                                </tr>
+                            </ng-template>
+                            <ng-template #emptymessage><tr><td colspan="2" class="text-center py-8 text-muted-color">{{ 'staffPortal.noShifts' | translate }}</td></tr></ng-template>
+                        </p-table>
+                    }
+
+                    @case ('payroll') {
+                        <p-table [value]="payroll()" styleClass="p-datatable-gridlines p-datatable-sm">
+                            <ng-template #header><tr><th>{{ 'staffPortal.colPeriod' | translate }}</th><th>{{ 'staffPortal.colBasic' | translate }}</th><th>{{ 'staffPortal.colAllow' | translate }}</th><th>{{ 'staffPortal.colBonus' | translate }}</th><th>{{ 'staffPortal.colDeduct' | translate }}</th><th>{{ 'staffPortal.colNet' | translate }}</th><th>{{ 'common.status' | translate }}</th><th></th></tr></ng-template>
+                            <ng-template #body let-p>
+                                <tr>
+                                    <td class="font-medium">{{ periodLabel(p) }}</td>
+                                    <td>{{ p.basicSalary | number:'1.0-2' }}</td>
+                                    <td>{{ p.allowances | number:'1.0-2' }}</td>
+                                    <td>{{ p.bonus | number:'1.0-2' }}</td>
+                                    <td class="text-red-500">{{ p.deductions | number:'1.0-2' }}</td>
+                                    <td class="font-semibold">{{ p.netSalary | number:'1.0-2' }}</td>
+                                    <td><p-tag [value]="p.status" [severity]="statusSeverity(p.status)" /></td>
+                                    <td><p-button icon="pi pi-print" [rounded]="true" [text]="true" size="small" (onClick)="printSlip(p)" [pTooltip]="'staffPortal.printSlip' | translate" /></td>
+                                </tr>
+                            </ng-template>
+                            <ng-template #emptymessage><tr><td colspan="8" class="text-center py-8 text-muted-color">{{ 'staffPortal.noPayslips' | translate }}</td></tr></ng-template>
+                        </p-table>
+                    }
+
+                    @case ('purchases') {
+                        <p-table [value]="purchases()" styleClass="p-datatable-gridlines p-datatable-sm">
+                            <ng-template #header><tr><th>{{ 'staffPortal.colReceipt' | translate }}</th><th>{{ 'common.date' | translate }}</th><th>{{ 'staffPortal.colItems' | translate }}</th><th>{{ 'common.amount' | translate }}</th><th>{{ 'staffPortal.colPayment' | translate }}</th></tr></ng-template>
+                            <ng-template #body let-s>
+                                <tr>
+                                    <td class="font-mono text-sm text-primary">{{ s.saleNo }}</td>
+                                    <td class="text-sm">{{ s.saleDate | date:'mediumDate' }}</td>
+                                    <td>{{ s.itemCount }}</td>
+                                    <td class="font-semibold">{{ s.totalAmount | number:'1.0-2' }}</td>
+                                    <td class="text-sm">{{ s.paymentMode === 'Dues' ? ('staffPortal.onDues' | translate) : (s.method || ('staffPortal.cash' | translate)) }}</td>
+                                </tr>
+                            </ng-template>
+                            <ng-template #emptymessage><tr><td colspan="5" class="text-center py-8 text-muted-color">{{ 'staffPortal.noStorePurchases' | translate }}</td></tr></ng-template>
+                        </p-table>
+                    }
+
+                    @case ('diet') {
+                        <p-table [value]="dietPlans()" styleClass="p-datatable-gridlines p-datatable-sm">
+                            <ng-template #header><tr><th>{{ 'staffPortal.colMember' | translate }}</th><th>{{ 'staffPortal.colTitle' | translate }}</th><th>{{ 'staffPortal.colGoal' | translate }}</th><th>{{ 'common.status' | translate }}</th><th></th></tr></ng-template>
+                            <ng-template #body let-d>
+                                <tr>
+                                    <td class="font-medium">{{ d.memberName }}</td>
+                                    <td>{{ d.title }}</td>
+                                    <td>{{ d.goal || '—' }}</td>
+                                    <td><p-tag [value]="d.status" [severity]="statusSeverity(d.status)" /></td>
+                                    <td><p-button icon="pi pi-eye" [rounded]="true" [text]="true" size="small" (onClick)="viewDiet(d)" [pTooltip]="'staffPortal.view' | translate" /></td>
+                                </tr>
+                            </ng-template>
+                            <ng-template #emptymessage><tr><td colspan="5" class="text-center py-8 text-muted-color">{{ 'staffPortal.noMembersDiet' | translate }}</td></tr></ng-template>
+                        </p-table>
+                    }
+                }
+            </div>
+        </div>
+    </main>
+</div>
+
+<!-- Mobile drawer menu -->
+<p-drawer [(visible)]="drawerOpen" [header]="'portal.menu' | translate" [style]="{ width: '16rem' }">
+    <ng-container *ngTemplateOutlet="navList" />
+</p-drawer>
+
+<!-- Apply Leave -->
+<p-dialog [(visible)]="leaveVisible" [header]="'staffPortal.applyForLeave' | translate" [modal]="true" [style]="{ width: '440px' }" [breakpoints]="{ '640px': '95vw' }" [draggable]="false">
+    <div class="grid grid-cols-2 gap-4 mt-2">
+        <div class="col-span-2">
+            <label class="block font-medium mb-1">{{ 'staffPortal.leaveTypeLabel' | translate }}</label>
+            <p-select [options]="leaveTypes" [(ngModel)]="leaveForm.leaveType" optionLabel="label" optionValue="value" styleClass="w-full" appendTo="body" />
+        </div>
+        <div>
+            <label class="block font-medium mb-1">{{ 'staffPortal.from' | translate }}</label>
+            <input pInputText type="date" [(ngModel)]="leaveForm.startDate" (ngModelChange)="onLeaveDates()" class="w-full" />
+        </div>
+        <div>
+            <label class="block font-medium mb-1">{{ 'staffPortal.to' | translate }}</label>
+            <input pInputText type="date" [(ngModel)]="leaveForm.endDate" (ngModelChange)="onLeaveDates()" class="w-full" />
+        </div>
+        <div>
+            <label class="block font-medium mb-1">{{ 'staffPortal.days' | translate }}</label>
+            <p-inputnumber [(ngModel)]="leaveForm.days" [min]="0.5" [step]="0.5" styleClass="w-full" inputStyleClass="w-full" />
+        </div>
+        <div class="col-span-2">
+            <label class="block font-medium mb-1">{{ 'staffPortal.reason' | translate }}</label>
+            <textarea pTextarea [(ngModel)]="leaveForm.reason" rows="2" class="w-full"></textarea>
+        </div>
+    </div>
+    <ng-template #footer>
+        <p-button [label]="'common.cancel' | translate" icon="pi pi-times" [outlined]="true" (onClick)="leaveVisible = false" />
+        <p-button [label]="'common.submit' | translate" icon="pi pi-check" [loading]="saving()" (onClick)="applyLeave()" [disabled]="!canApply() || saving()" />
+    </ng-template>
+</p-dialog>
+
+<!-- Diet view -->
+<p-dialog [(visible)]="dietVisible" [header]="viewingDiet()?.title || ('staffPortal.dietPlan' | translate)" [modal]="true" [style]="{ width: '560px' }" [breakpoints]="{ '640px': '95vw' }" [draggable]="false">
+    @if (viewingDiet(); as v) {
+        <div class="flex flex-col gap-3">
+            <div class="text-sm"><span class="text-muted-color">{{ 'staffPortal.memberLabel' | translate }}</span> <b>{{ v.memberName }}</b> · <span class="text-muted-color">{{ 'staffPortal.goalLabel' | translate }}</span> {{ v.goal || '—' }} · <b>{{ v.totalCalories }}</b> {{ 'staffPortal.kcalPerDay' | translate }}</div>
+            @if (v.notes) { <div class="text-sm bg-surface-50 dark:bg-surface-800 rounded-lg p-3">{{ v.notes }}</div> }
+            @for (m of v.meals; track $index) {
+                <div class="border border-surface-200 dark:border-surface-700 rounded-lg p-3">
+                    <div class="flex items-center justify-between">
+                        <span class="font-medium">{{ m.mealType }} <span class="text-muted-color text-sm font-normal">{{ m.timeOfDay }}</span></span>
+                        @if (m.calories) { <span class="text-sm text-primary">{{ m.calories }} kcal</span> }
+                    </div>
+                    <div class="text-sm text-muted-color mt-1">{{ m.description }}</div>
+                </div>
+            } @empty { <div class="text-sm text-muted-color">{{ 'staffPortal.noMeals' | translate }}</div> }
+        </div>
+    }
+    <ng-template #footer>
+        <p-button [label]="'common.close' | translate" icon="pi pi-times" [outlined]="true" (onClick)="dietVisible = false" />
+    </ng-template>
+</p-dialog>

@@ -1,0 +1,76 @@
+{
+    "en": {
+        "memberPortal": {
+            "tabWaiver": "Waiver",
+            "tabRewards": "Rewards",
+
+            "waiverHeading": "Liability Waiver",
+            "waiverIntro": "Please read the waiver below carefully and sign to acknowledge your agreement.",
+            "waiverVersion": "Version {{version}}",
+            "waiverSignedName": "Your full name",
+            "waiverSignedNamePlaceholder": "Type your full legal name",
+            "waiverAgree": "I have read and agree to the terms of this waiver.",
+            "waiverSign": "Sign Waiver",
+            "waiverSigning": "Signing...",
+            "waiverSigned": "Thank you! Your waiver has been signed.",
+            "waiverSignedDetail": "We've recorded your signature. You're all set.",
+            "waiverAlreadySigned": "You've already signed the current waiver. No action needed.",
+            "waiverNone": "There's no waiver to sign right now.",
+            "waiverSignError": "Could not submit your signature. Please try again.",
+
+            "rewardsBalance": "Points Balance",
+            "rewardsBalanceHint": "Earn points on payments and activity — redeem them for perks.",
+            "rewardsHistory": "Points History",
+            "colPoints": "Points",
+            "colType": "Type",
+            "colReason": "Reason",
+            "noRewardsHistory": "No points activity yet.",
+
+            "giftCardCheck": "Gift Card Balance Check",
+            "giftCardHint": "Enter a gift card code to see its current balance.",
+            "giftCardCode": "Gift card code",
+            "giftCardCodePlaceholder": "Enter code",
+            "giftCardCheckBtn": "Check",
+            "giftCardBalance": "Balance",
+            "giftCardStatus": "Status",
+            "giftCardNotFound": "No gift card found for that code."
+        }
+    },
+    "ar": {
+        "memberPortal": {
+            "tabWaiver": "الإقرار",
+            "tabRewards": "المكافآت",
+
+            "waiverHeading": "إقرار إخلاء المسؤولية",
+            "waiverIntro": "يرجى قراءة الإقرار أدناه بعناية والتوقيع للإقرار بموافقتك.",
+            "waiverVersion": "الإصدار {{version}}",
+            "waiverSignedName": "اسمك الكامل",
+            "waiverSignedNamePlaceholder": "اكتب اسمك القانوني الكامل",
+            "waiverAgree": "لقد قرأت شروط هذا الإقرار وأوافق عليها.",
+            "waiverSign": "توقيع الإقرار",
+            "waiverSigning": "جارٍ التوقيع...",
+            "waiverSigned": "شكراً لك! تم توقيع إقرارك.",
+            "waiverSignedDetail": "لقد سجّلنا توقيعك. كل شيء جاهز.",
+            "waiverAlreadySigned": "لقد وقّعت بالفعل على الإقرار الحالي. لا حاجة لأي إجراء.",
+            "waiverNone": "لا يوجد إقرار للتوقيع عليه حالياً.",
+            "waiverSignError": "تعذّر إرسال توقيعك. يرجى المحاولة مرة أخرى.",
+
+            "rewardsBalance": "رصيد النقاط",
+            "rewardsBalanceHint": "اكسب نقاطاً على المدفوعات والنشاط — واستبدلها بالمزايا.",
+            "rewardsHistory": "سجل النقاط",
+            "colPoints": "النقاط",
+            "colType": "النوع",
+            "colReason": "السبب",
+            "noRewardsHistory": "لا يوجد نشاط نقاط بعد.",
+
+            "giftCardCheck": "التحقق من رصيد بطاقة الهدايا",
+            "giftCardHint": "أدخل رمز بطاقة الهدايا لعرض رصيدها الحالي.",
+            "giftCardCode": "رمز بطاقة الهدايا",
+            "giftCardCodePlaceholder": "أدخل الرمز",
+            "giftCardCheckBtn": "تحقق",
+            "giftCardBalance": "الرصيد",
+            "giftCardStatus": "الحالة",
+            "giftCardNotFound": "لم يتم العثور على بطاقة هدايا لهذا الرمز."
+        }
+    }
+}

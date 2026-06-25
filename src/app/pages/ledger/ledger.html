@@ -1,0 +1,70 @@
+<p-toast />
+
+<div class="card !p-0 overflow-hidden">
+    <div class="flex items-center justify-between gap-4 p-6"
+        style="background: linear-gradient(135deg, var(--p-primary-500), var(--p-primary-700)); color:#fff;">
+        <div class="flex items-center gap-4">
+            <div class="w-12 h-12 rounded-2xl bg-white/20 flex items-center justify-center backdrop-blur">
+                <i class="pi pi-list text-2xl"></i>
+            </div>
+            <div>
+                <h2 class="text-2xl font-bold m-0">{{ 'ledger.title' | translate }}</h2>
+                <span class="text-white/80 text-sm">{{ 'ledger.subtitle' | translate }}</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="p-6">
+        <div class="flex flex-wrap items-end gap-3 mb-5">
+            <div class="min-w-72">
+                <label class="block font-medium mb-2 text-sm">{{ 'ledger.account' | translate }}</label>
+                <p-select [options]="accountOptions()" [(ngModel)]="selectedAccountId" (onChange)="loadLedger()" optionLabel="label" optionValue="value" [placeholder]="'ledger.selectAccount' | translate" [filter]="true" styleClass="w-full" appendTo="body" />
+            </div>
+            <div>
+                <label class="block font-medium mb-2 text-sm">{{ 'ledger.from' | translate }}</label>
+                <input pInputText type="date" [(ngModel)]="fromStr" (ngModelChange)="loadLedger()" />
+            </div>
+            <div>
+                <label class="block font-medium mb-2 text-sm">{{ 'ledger.to' | translate }}</label>
+                <input pInputText type="date" [(ngModel)]="toStr" (ngModelChange)="loadLedger()" />
+            </div>
+        </div>
+
+        @if (!selectedAccountId) {
+            <div class="text-center py-16 text-muted-color">
+                <i class="pi pi-list text-5xl mb-3 block"></i>
+                {{ 'ledger.selectPrompt' | translate }}
+            </div>
+        } @else {
+            <div class="flex items-center justify-between mb-3">
+                <div class="font-semibold">{{ accountLabel }}</div>
+                <div class="text-sm">{{ 'ledger.closingBalance' | translate }}: <b class="text-primary">{{ closingBalance | money }}</b></div>
+            </div>
+            <p-table [value]="entries()" [loading]="loading()" styleClass="p-datatable-gridlines" [paginator]="entries().length > 25" [rows]="25">
+                <ng-template #header>
+                    <tr>
+                        <th style="width:12%">{{ 'common.date' | translate }}</th>
+                        <th style="width:18%">{{ 'ledger.reference' | translate }}</th>
+                        <th>{{ 'ledger.description' | translate }}</th>
+                        <th class="text-end">{{ 'ledger.debit' | translate }}</th>
+                        <th class="text-end">{{ 'ledger.credit' | translate }}</th>
+                        <th class="text-end">{{ 'ledger.balance' | translate }}</th>
+                    </tr>
+                </ng-template>
+                <ng-template #body let-e>
+                    <tr>
+                        <td class="text-sm">{{ e.entryDate | date:'mediumDate' }}</td>
+                        <td class="font-mono text-sm">{{ e.reference || ('#' + e.journalId) }}</td>
+                        <td class="text-muted-color">{{ e.description || '—' }}</td>
+                        <td class="text-end">{{ e.debit ? (e.debit | money) : '' }}</td>
+                        <td class="text-end">{{ e.credit ? (e.credit | money) : '' }}</td>
+                        <td class="text-end font-semibold" [class.text-red-500]="e.balance < 0">{{ e.balance | money }}</td>
+                    </tr>
+                </ng-template>
+                <ng-template #emptymessage>
+                    <tr><td colspan="6" class="text-center py-8 text-muted-color">{{ 'ledger.empty' | translate }}</td></tr>
+                </ng-template>
+            </p-table>
+        }
+    </div>
+</div>

@@ -1,0 +1,156 @@
+<p-toast />
+<p-confirmDialog />
+
+<div class="card !p-0 overflow-hidden">
+    <div class="flex items-center justify-between gap-4 p-6"
+        style="background: linear-gradient(135deg, var(--p-primary-500), var(--p-primary-700)); color:#fff;">
+        <div class="flex items-center gap-4">
+            <div class="w-12 h-12 rounded-2xl bg-white/20 flex items-center justify-center backdrop-blur">
+                <i class="pi pi-lock text-2xl"></i>
+            </div>
+            <div>
+                <h2 class="text-2xl font-bold m-0">{{ 'lockers.title' | translate }}</h2>
+                <span class="text-white/80 text-sm">{{ 'lockers.subtitle' | translate }}</span>
+            </div>
+        </div>
+        <span [pTooltip]="ctx.isSingleContext() ? '' : ('lockers.addTooltip' | translate)" tooltipPosition="left">
+            <p-button [label]="'lockers.addLocker' | translate" icon="pi pi-plus" severity="contrast" [disabled]="!ctx.isSingleContext()" (onClick)="openNew()" />
+        </span>
+    </div>
+
+    <div class="p-6">
+        <div class="flex gap-3 mb-4 flex-wrap">
+            <p-iconfield class="flex-1">
+                <p-inputicon class="pi pi-search" />
+                <input pInputText type="text" [(ngModel)]="searchValue" (ngModelChange)="onSearch($event)" [placeholder]="'lockers.searchPlaceholder' | translate" class="w-full" />
+            </p-iconfield>
+            <p-select [options]="statusFilters()" [(ngModel)]="statusFilter" (onChange)="onFilter()" optionLabel="label" optionValue="value" styleClass="w-48" appendTo="body" />
+        </div>
+
+        <p-table #dt [value]="lockers()" [loading]="loading()" [lazy]="true" (onLazyLoad)="load($event)"
+            [paginator]="true" [rows]="rows" [totalRecords]="total()" [rowsPerPageOptions]="[10,25,50]"
+            [showCurrentPageReport]="true"
+            [currentPageReportTemplate]="'lockers.pageReport' | translate"
+            styleClass="p-datatable-gridlines" [tableStyle]="{'min-width': '75rem'}">
+
+            <ng-template #header>
+                <tr>
+                    <th>{{ 'lockers.colNumber' | translate }}</th><th>{{ 'lockers.colSection' | translate }}</th><th>{{ 'lockers.colSize' | translate }}</th><th>{{ 'lockers.colRent' | translate }}</th><th>{{ 'common.status' | translate }}</th><th>{{ 'lockers.colAssignedTo' | translate }}</th><th>{{ 'lockers.colExpiry' | translate }}</th><th style="width:18%">{{ 'common.actions' | translate }}</th>
+                </tr>
+            </ng-template>
+
+            <ng-template #body let-l>
+                <tr>
+                    <td class="font-semibold text-primary">{{ l.lockerNumber }}</td>
+                    <td>{{ l.section || '—' }}</td>
+                    <td>{{ l.size || '—' }}</td>
+                    <td>{{ l.rentFee | number:'1.0-2' }}</td>
+                    <td><p-tag [value]="l.status" [severity]="statusSeverity(l.status)" /></td>
+                    <td>{{ l.assignedMemberName || '—' }}</td>
+                    <td class="text-sm" [class.text-red-500]="isExpired(l)">{{ l.expiryDate ? (l.expiryDate | date:'mediumDate') : '—' }}</td>
+                    <td>
+                        <div class="flex gap-1">
+                            @if (l.status === 'Available') {
+                                <p-button [label]="'lockers.assign' | translate" icon="pi pi-user-plus" size="small" (onClick)="openAssign(l)" />
+                            } @else if (l.status === 'Occupied') {
+                                <p-button [label]="'lockers.release' | translate" icon="pi pi-unlock" size="small" severity="warn" [outlined]="true" (onClick)="release(l)" />
+                            }
+                            @if (l.status !== 'Occupied') {
+                                <p-button [icon]="l.status === 'Maintenance' ? 'pi pi-check-circle' : 'pi pi-wrench'" [rounded]="true" [text]="true" severity="secondary" size="small" (onClick)="toggleMaintenance(l)" [pTooltip]="(l.status === 'Maintenance' ? 'lockers.markAvailable' : 'lockers.markMaintenance') | translate" tooltipPosition="top" />
+                            }
+                            <p-button icon="pi pi-pencil" [rounded]="true" [text]="true" size="small" (onClick)="editLocker(l)" [pTooltip]="'common.edit' | translate" tooltipPosition="top" />
+                            <p-button icon="pi pi-trash" [rounded]="true" [text]="true" severity="danger" size="small" (onClick)="confirmDelete(l)" [pTooltip]="'common.delete' | translate" tooltipPosition="top" />
+                        </div>
+                    </td>
+                </tr>
+            </ng-template>
+
+            <ng-template #emptymessage>
+                <tr><td colspan="8" class="text-center py-8 text-muted-color">{{ 'lockers.empty' | translate }}</td></tr>
+            </ng-template>
+        </p-table>
+    </div>
+</div>
+
+<!-- Add/Edit Locker -->
+<p-dialog [(visible)]="dialogVisible" [header]="(isEditing ? 'lockers.editTitle' : 'lockers.newTitle') | translate" [modal]="true" [style]="{width: '480px'}" [draggable]="false">
+    <div class="grid grid-cols-2 gap-4 mt-2">
+        <div>
+            <label class="block font-medium mb-1">{{ 'lockers.lockerNumber' | translate }} <span class="text-red-500">*</span></label>
+            <input pInputText [(ngModel)]="form.lockerNumber" class="w-full" [placeholder]="'lockers.lockerNumberPlaceholder' | translate" />
+            <small class="text-muted-color">{{ 'lockers.lockerNumberHint' | translate }}</small>
+        </div>
+        <div>
+            <label class="block font-medium mb-1">{{ 'lockers.section' | translate }}</label>
+            <input pInputText [(ngModel)]="form.section" class="w-full" [placeholder]="'lockers.sectionPlaceholder' | translate" />
+            <small class="text-muted-color">{{ 'lockers.sectionHint' | translate }}</small>
+        </div>
+        <div>
+            <label class="block font-medium mb-1">{{ 'lockers.size2' | translate }}</label>
+            <p-select [options]="sizes()" [(ngModel)]="form.size" optionLabel="label" optionValue="value" styleClass="w-full" appendTo="body" />
+            <small class="text-muted-color">{{ 'lockers.sizeHint' | translate }}</small>
+        </div>
+        <div>
+            <label class="block font-medium mb-1">{{ 'lockers.monthlyRent' | translate }}</label>
+            <p-inputnumber [(ngModel)]="form.rentFee" [min]="0" [maxFractionDigits]="2" styleClass="w-full" inputStyleClass="w-full" />
+            <small class="text-muted-color">{{ 'lockers.monthlyRentHint' | translate }}</small>
+        </div>
+        <div class="col-span-2">
+            <label class="block font-medium mb-1">{{ 'common.status' | translate }}</label>
+            <div class="flex items-center gap-3 h-10">
+                <p-toggleswitch [(ngModel)]="form.isActive" />
+                <span class="font-medium">{{ (form.isActive ? 'common.enabled' : 'common.disabled') | translate }}</span>
+            </div>
+            <small class="text-muted-color">{{ 'lockers.inactiveHint' | translate }}</small>
+        </div>
+        <div class="col-span-2">
+            <label class="block font-medium mb-1">{{ 'lockers.notes' | translate }}</label>
+            <textarea pTextarea [(ngModel)]="form.notes" rows="2" class="w-full"></textarea>
+            <small class="text-muted-color">{{ 'lockers.notesHint' | translate }}</small>
+        </div>
+    </div>
+    <ng-template #footer>
+        <p-button [label]="'common.cancel' | translate" icon="pi pi-times" [outlined]="true" (onClick)="dialogVisible = false" />
+        <p-button [label]="(isEditing ? 'common.update' : 'common.create') | translate" icon="pi pi-check" [loading]="saving()" (onClick)="save()" [disabled]="!canSave() || saving()" />
+    </ng-template>
+</p-dialog>
+
+<!-- Assign Locker -->
+<p-dialog [(visible)]="assignVisible" [header]="('lockers.assignTitle' | translate) + ' — ' + (selected?.lockerNumber || '')" [modal]="true" [style]="{width: '460px'}" [draggable]="false">
+    <div class="grid grid-cols-2 gap-4 mt-2">
+        <div class="col-span-2">
+            <label class="block font-medium mb-1">{{ 'lockers.member' | translate }} <span class="text-red-500">*</span></label>
+            <p-select [options]="memberOptions()" [(ngModel)]="assignForm.memberId" optionLabel="label" optionValue="value" [placeholder]="'lockers.selectMember' | translate" [filter]="true" styleClass="w-full" appendTo="body" />
+            <small class="text-muted-color">{{ 'lockers.memberHint' | translate }}</small>
+        </div>
+        <div>
+            <label class="block font-medium mb-1">{{ 'lockers.startDate' | translate }}</label>
+            <input pInputText type="date" [(ngModel)]="assignStartStr" class="w-full" />
+            <small class="text-muted-color">{{ 'lockers.startDateHint' | translate }}</small>
+        </div>
+        <div>
+            <label class="block font-medium mb-1">{{ 'lockers.months' | translate }} <span class="text-red-500">*</span></label>
+            <p-inputnumber [(ngModel)]="assignForm.months" [min]="1" [showButtons]="true" styleClass="w-full" inputStyleClass="w-full" />
+            <small class="text-muted-color">{{ 'lockers.monthsHint' | translate }}</small>
+        </div>
+        <div>
+            <label class="block font-medium mb-1">{{ 'lockers.monthlyFee' | translate }}</label>
+            <p-inputnumber [(ngModel)]="assignForm.fee" [min]="0" [maxFractionDigits]="2" styleClass="w-full" inputStyleClass="w-full" />
+            <small class="text-muted-color">{{ 'lockers.monthlyFeeHint' | translate }}</small>
+        </div>
+        <div class="flex items-end">
+            <label class="flex items-center gap-2 cursor-pointer h-10">
+                <p-checkbox [(ngModel)]="assignForm.addCharge" [binary]="true" />
+                <span class="text-sm">{{ 'lockers.billToDues' | translate }}</span>
+            </label>
+        </div>
+        <div class="col-span-2 text-sm text-muted-color">
+            {{ 'lockers.total' | translate }} <b>{{ (assignForm.fee * assignForm.months) | number:'1.0-2' }}</b>
+            @if (assignForm.addCharge) { {{ 'lockers.addedToDues' | translate }} }
+        </div>
+    </div>
+    <ng-template #footer>
+        <p-button [label]="'common.cancel' | translate" icon="pi pi-times" [outlined]="true" (onClick)="assignVisible = false" />
+        <p-button [label]="'lockers.assign' | translate" icon="pi pi-check" [loading]="saving()" (onClick)="saveAssign()" [disabled]="!canAssign() || saving()" />
+    </ng-template>
+</p-dialog>

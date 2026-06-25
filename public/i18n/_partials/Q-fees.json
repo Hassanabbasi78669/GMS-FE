@@ -1,0 +1,16 @@
+{
+    "en": {
+        "fees": {
+            "optional": "(optional)"
+        },
+        "onlinePayments": {},
+        "creditNotes": {}
+    },
+    "ar": {
+        "fees": {
+            "optional": "(اختياري)"
+        },
+        "onlinePayments": {},
+        "creditNotes": {}
+    }
+}

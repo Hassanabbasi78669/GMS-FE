@@ -1,0 +1,163 @@
+<p-toast />
+<p-confirmDialog />
+
+<div class="card !p-0 overflow-hidden">
+    <div class="flex items-center justify-between gap-4 p-6"
+        style="background: linear-gradient(135deg, var(--p-primary-500), var(--p-primary-700)); color:#fff;">
+        <div class="flex items-center gap-4">
+            <div class="w-12 h-12 rounded-2xl bg-white/20 flex items-center justify-center backdrop-blur">
+                <i class="pi pi-wallet text-2xl"></i>
+            </div>
+            <div>
+                <h2 class="text-2xl font-bold m-0">{{ 'payroll.title' | translate }}</h2>
+                <span class="text-white/80 text-sm">{{ 'payroll.subtitle' | translate }}</span>
+            </div>
+        </div>
+        <span [pTooltip]="ctx.isSingleContext() ? '' : ('payroll.selectSingleHint' | translate)" tooltipPosition="left">
+            <p-button [label]="'payroll.generatePayslip' | translate" icon="pi pi-plus" severity="contrast" [disabled]="!ctx.isSingleContext()" (onClick)="openNew()" />
+        </span>
+    </div>
+
+    <div class="p-6">
+        @if (!ctx.isSingleContext()) {
+            <div class="mb-4 flex items-center gap-2 text-sm bg-primary-50 text-primary rounded-xl px-4 py-3">
+                <i class="pi pi-info-circle"></i> {{ 'payroll.pickContextHint' | translate }}
+            </div>
+        }
+
+        <p-iconfield class="mb-4">
+            <p-inputicon class="pi pi-search" />
+            <input pInputText type="text" [(ngModel)]="searchValue" (ngModelChange)="onSearch($event)"
+                [placeholder]="'payroll.searchPlaceholder' | translate" class="w-full" />
+        </p-iconfield>
+
+        <p-table #dt [value]="payslips()" [loading]="loading()" [lazy]="true" (onLazyLoad)="load($event)"
+            [paginator]="true" [rows]="rows" [totalRecords]="total()" [rowsPerPageOptions]="[10,25,50]"
+            [showCurrentPageReport]="true" currentPageReportTemplate="Showing {first} to {last} of {totalRecords}"
+            styleClass="p-datatable-gridlines" [tableStyle]="{'min-width': '74rem'}">
+
+            <ng-template #header>
+                <tr>
+                    <th>{{ 'payroll.staff' | translate }}</th>
+                    <th>{{ 'payroll.period' | translate }}</th>
+                    <th>{{ 'payroll.basic' | translate }}</th>
+                    <th>{{ 'payroll.allow' | translate }}</th>
+                    <th>{{ 'payroll.deduct' | translate }}</th>
+                    <th>{{ 'payroll.bonus' | translate }}</th>
+                    <th pSortableColumn="netSalary">{{ 'payroll.net' | translate }} <p-sortIcon field="netSalary" /></th>
+                    <th pSortableColumn="status" style="width:9%">{{ 'common.status' | translate }} <p-sortIcon field="status" /></th>
+                    <th style="width:13%">{{ 'common.actions' | translate }}</th>
+                </tr>
+            </ng-template>
+
+            <ng-template #body let-p>
+                <tr>
+                    <td>
+                        <div class="font-semibold">{{ p.staffName }}</div>
+                        <div class="text-sm text-muted-color">{{ p.designation || p.staffCode }}</div>
+                    </td>
+                    <td>{{ monthName(p.periodMonth) }} {{ p.periodYear }}</td>
+                    <td>{{ p.basicSalary | money }}</td>
+                    <td class="text-green-600">{{ p.allowances | money }}</td>
+                    <td class="text-red-500">{{ p.deductions | money }}</td>
+                    <td class="text-green-600">{{ p.bonus | money }}</td>
+                    <td class="font-bold">{{ p.netSalary | money }}</td>
+                    <td><p-tag [value]="p.status" [severity]="p.status === 'Paid' ? 'success' : 'warn'" /></td>
+                    <td>
+                        <div class="flex gap-2">
+                            @if (p.status !== 'Paid') {
+                                <p-button icon="pi pi-check" [rounded]="true" [outlined]="true" severity="success" size="small" (onClick)="openPay(p)" pTooltip="Mark paid" tooltipPosition="top" />
+                            }
+                            <p-button icon="pi pi-trash" [rounded]="true" [outlined]="true" severity="danger" size="small" (onClick)="confirmDelete(p)" pTooltip="Delete" tooltipPosition="top" />
+                        </div>
+                    </td>
+                </tr>
+            </ng-template>
+
+            <ng-template #emptymessage>
+                <tr><td colspan="9" class="text-center py-8 text-muted-color">No payslips found.</td></tr>
+            </ng-template>
+        </p-table>
+    </div>
+</div>
+
+<!-- Generate Payslip Dialog -->
+<p-dialog [(visible)]="dialogVisible" header="Generate Payslip" [modal]="true" [style]="{width: '560px'}" [draggable]="false">
+    <div class="flex flex-col gap-4 mt-2">
+        <div>
+            <label class="block font-medium mb-2">Staff <span class="text-red-500">*</span></label>
+            <p-select [options]="staffOptions()" [(ngModel)]="form.staffId" (onChange)="onStaffChange()" optionLabel="label" optionValue="value" placeholder="Select staff" [filter]="true" styleClass="w-full" appendTo="body" />
+            <small class="text-muted-color">Employee this payslip is generated for.</small>
+        </div>
+        <div class="grid grid-cols-2 gap-4">
+            <div>
+                <label class="block font-medium mb-2">Month</label>
+                <p-select [options]="months" [(ngModel)]="form.periodMonth" (onChange)="recompute()" optionLabel="label" optionValue="value" styleClass="w-full" appendTo="body" />
+                <small class="text-muted-color">Pay period month.</small>
+            </div>
+            <div>
+                <label class="block font-medium mb-2">Year</label>
+                <p-select [options]="years" [(ngModel)]="form.periodYear" (onChange)="recompute()" optionLabel="label" optionValue="value" styleClass="w-full" appendTo="body" />
+                <small class="text-muted-color">Pay period year.</small>
+            </div>
+            <div><label class="block font-medium mb-2">Basic Salary</label><p-inputnumber [(ngModel)]="form.basicSalary" [min]="0" [maxFractionDigits]="2" styleClass="w-full" inputStyleClass="w-full" /><small class="text-muted-color">Fixed monthly base pay before extras.</small></div>
+            <div><label class="block font-medium mb-2">Allowances</label><p-inputnumber [(ngModel)]="form.allowances" [min]="0" [maxFractionDigits]="2" styleClass="w-full" inputStyleClass="w-full" /><small class="text-muted-color">Extra pay added on top of basic.</small></div>
+            <div><label class="block font-medium mb-2">Deductions</label><p-inputnumber [(ngModel)]="form.deductions" [min]="0" [maxFractionDigits]="2" styleClass="w-full" inputStyleClass="w-full" /><small class="text-muted-color">Amounts subtracted from gross pay.</small></div>
+            <div><label class="block font-medium mb-2">Bonus</label><p-inputnumber [(ngModel)]="form.bonus" [min]="0" [maxFractionDigits]="2" styleClass="w-full" inputStyleClass="w-full" /><small class="text-muted-color">One-off reward added this period.</small></div>
+        </div>
+
+        <div class="flex items-center justify-between rounded-xl border border-surface-200 dark:border-surface-700 px-4 py-3">
+            <div class="flex items-center gap-3">
+                <p-toggleswitch [(ngModel)]="payFull" (ngModelChange)="recompute()" />
+                <span class="font-medium">Pay Full (ignore attendance deductions)</span>
+            </div>
+        </div>
+        @if (suggestion(); as s) {
+            <div class="text-sm rounded-xl bg-primary-50 px-4 py-3 flex flex-wrap gap-x-6 gap-y-1 text-primary">
+                <span>Worked: <b>{{ s.workedHours | number:'1.0-2' }} hrs</b></span>
+                <span>Absent: <b>{{ s.absentDays }}d</b></span>
+                <span>Late/Short: <b>{{ s.shortMinutes }}m</b></span>
+                <span>Overtime: <b>{{ s.overtimeMinutes }}m</b></span>
+                <span>Auto deduction: <b>{{ s.suggestedDeduction | money }}</b></span>
+                <span>OT pay (1.5×): <b>{{ s.suggestedOvertimePay | money }}</b></span>
+            </div>
+        }
+
+        <div class="flex items-center justify-between rounded-xl bg-primary-50 px-4 py-3">
+            <span class="font-medium text-primary">Net Salary</span>
+            <span class="text-xl font-bold text-primary">{{ netPreview | money }}</span>
+        </div>
+        <div><label class="block font-medium mb-2">Notes</label><textarea pTextarea [(ngModel)]="form.notes" rows="2" class="w-full"></textarea><small class="text-muted-color">Optional remarks for this payslip.</small></div>
+    </div>
+    <ng-template #footer>
+        <p-button label="Cancel" icon="pi pi-times" [outlined]="true" (onClick)="dialogVisible = false" />
+        <p-button label="Generate" icon="pi pi-check" [loading]="saving()" (onClick)="save()" [disabled]="!canSave() || saving()" />
+    </ng-template>
+</p-dialog>
+
+<!-- Mark Paid Dialog -->
+<p-dialog [(visible)]="payDialogVisible" header="Mark as Paid" [modal]="true" [style]="{width: '360px'}" [draggable]="false">
+    <div class="flex flex-col gap-4 mt-2">
+        <div>
+            <label class="block font-medium mb-2">Payment Method</label>
+            <p-select [options]="methods" [(ngModel)]="payMethod" optionLabel="label" optionValue="value" styleClass="w-full" appendTo="body" />
+            <small class="text-muted-color">How the salary was paid out.</small>
+        </div>
+        <div class="text-sm font-semibold text-primary">Post to Accounting (optional)</div>
+        <div>
+            <label class="block font-medium mb-2">Salary Expense account (Dr)</label>
+            <p-select [options]="expenseAccounts()" [(ngModel)]="payExpenseId" optionLabel="label" optionValue="value" placeholder="(skip posting)" [showClear]="true" [filter]="true" styleClass="w-full" appendTo="body" />
+            <small class="text-muted-color">Expense account that gets debited.</small>
+        </div>
+        <div>
+            <label class="block font-medium mb-2">Paid from account (Cr)</label>
+            <p-select [options]="paymentAccounts()" [(ngModel)]="payPaymentId" optionLabel="label" optionValue="value" placeholder="(skip posting)" [showClear]="true" [filter]="true" styleClass="w-full" appendTo="body" />
+            <small class="text-muted-color">Cash/bank account that gets credited.</small>
+        </div>
+        <small class="text-muted-color">Pick both to auto-create a balanced journal entry (Dr expense / Cr cash-bank).</small>
+    </div>
+    <ng-template #footer>
+        <p-button label="Cancel" icon="pi pi-times" [outlined]="true" (onClick)="payDialogVisible = false" />
+        <p-button label="Confirm Paid" icon="pi pi-check" [loading]="saving()" (onClick)="savePay()" />
+    </ng-template>
+</p-dialog>

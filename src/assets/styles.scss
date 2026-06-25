@@ -1,0 +1,84 @@
+/* You can add global styles to this file, and also import other style files */
+@use 'primeicons/primeicons.css';
+@use '@/assets/layout/layout.scss';
+@use '@/assets/demo/demo.scss';
+
+/* ── GMS global UI polish ──────────────────────────────────────────────
+   Larger, rounder checkboxes everywhere via theme design tokens so it
+   respects light/dark mode and the active primary color. */
+:root {
+    --p-checkbox-width: 1.4rem;
+    --p-checkbox-height: 1.4rem;
+    --p-checkbox-border-radius: 6px;
+    --p-checkbox-icon-size: 0.9rem;
+    --p-checkbox-border-color: var(--p-surface-400);
+}
+
+.p-checkbox .p-checkbox-box {
+    transition: background-color .15s ease, border-color .15s ease, box-shadow .15s ease;
+}
+.p-checkbox:not(.p-disabled):hover .p-checkbox-box {
+    border-color: var(--p-primary-color);
+}
+.p-checkbox .p-checkbox-input:focus-visible + .p-checkbox-box {
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--p-primary-color) 25%, transparent);
+}
+/* Checked pop */
+.p-checkbox.p-checkbox-checked .p-checkbox-box {
+    box-shadow: 0 1px 4px color-mix(in srgb, var(--p-primary-color) 35%, transparent);
+}
+
+/* ── Left menu polish ──────────────────────────────────────────────────
+   Rounded items, smooth hover, clearer active state + tidier section headers. */
+.layout-menu ul a {
+    border-radius: 10px;
+    transition: background-color .15s ease, color .15s ease, padding-left .15s ease;
+}
+.layout-menu ul a:hover {
+    padding-left: 1.1rem;
+}
+.layout-menu ul a.active-route {
+    background: color-mix(in srgb, var(--p-primary-color) 14%, transparent);
+    color: var(--p-primary-color);
+    font-weight: 600;
+}
+.layout-menu ul a.active-route .layout-menuitem-icon {
+    color: var(--p-primary-color);
+}
+.layout-menu .layout-root-menuitem > .layout-menuitem-root-text {
+    letter-spacing: .04em;
+    opacity: .65;
+    font-size: .72rem;
+    text-transform: uppercase;
+    margin-top: .5rem;
+}
+/* Active item gets a subtle left accent bar */
+.layout-menu ul a.active-route {
+    box-shadow: inset 3px 0 0 0 var(--p-primary-color);
+}
+
+/* ── Page header banners ───────────────────────────────────────────────
+   Every page uses a gradient banner (card > gradient div). Trim its height
+   and the oversized icon/title so pages feel tighter. */
+.card > div[style*="linear-gradient"] {
+    padding: 0.9rem 1.25rem !important;   /* was p-6 (1.5rem) */
+}
+.card > div[style*="linear-gradient"] .w-12.h-12 {
+    width: 2.5rem !important;
+    height: 2.5rem !important;
+    border-radius: 0.75rem !important;
+}
+.card > div[style*="linear-gradient"] .w-12.h-12 > i {
+    font-size: 1.15rem !important;
+}
+.card > div[style*="linear-gradient"] h2 {
+    font-size: 1.25rem !important;        /* was text-2xl */
+    line-height: 1.6rem;
+}
+
+/* ── Data table density ────────────────────────────────────────────────
+   Slightly shorter rows across all tables via design tokens. */
+:root {
+    --p-datatable-header-cell-padding: 0.55rem 0.85rem;
+    --p-datatable-body-cell-padding: 0.5rem 0.85rem;
+}

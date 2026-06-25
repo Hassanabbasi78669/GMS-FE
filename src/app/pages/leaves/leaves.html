@@ -1,0 +1,121 @@
+<p-toast />
+<p-confirmDialog />
+
+<div class="card !p-0 overflow-hidden">
+    <div class="flex items-center justify-between gap-4 p-6"
+        style="background: linear-gradient(135deg, var(--p-primary-500), var(--p-primary-700)); color:#fff;">
+        <div class="flex items-center gap-4">
+            <div class="w-12 h-12 rounded-2xl bg-white/20 flex items-center justify-center backdrop-blur">
+                <i class="pi pi-calendar-minus text-2xl"></i>
+            </div>
+            <div>
+                <h2 class="text-2xl font-bold m-0">{{ 'leaves.title' | translate }}</h2>
+                <span class="text-white/80 text-sm">{{ 'leaves.subtitle' | translate }}</span>
+            </div>
+        </div>
+        <span [pTooltip]="ctx.isSingleContext() ? '' : ('leaves.selectSingleHint' | translate)" tooltipPosition="left">
+            <p-button [label]="'leaves.applyLeave' | translate" icon="pi pi-plus" severity="contrast" [disabled]="!ctx.isSingleContext()" (onClick)="openNew()" />
+        </span>
+    </div>
+
+    <div class="p-6">
+        @if (!ctx.isSingleContext()) {
+            <div class="mb-4 flex items-center gap-2 text-sm bg-primary-50 text-primary rounded-xl px-4 py-3">
+                <i class="pi pi-info-circle"></i> {{ 'leaves.pickContextHint' | translate }}
+            </div>
+        }
+
+        <p-iconfield class="mb-4">
+            <p-inputicon class="pi pi-search" />
+            <input pInputText type="text" [(ngModel)]="searchValue" (ngModelChange)="onSearch($event)"
+                [placeholder]="'leaves.searchPlaceholder' | translate" class="w-full" />
+        </p-iconfield>
+
+        <p-table #dt [value]="leaves()" [loading]="loading()" [lazy]="true" (onLazyLoad)="load($event)"
+            [paginator]="true" [rows]="rows" [totalRecords]="total()" [rowsPerPageOptions]="[10,25,50]"
+            [showCurrentPageReport]="true" currentPageReportTemplate="Showing {first} to {last} of {totalRecords}"
+            styleClass="p-datatable-gridlines" [tableStyle]="{'min-width': '70rem'}">
+
+            <ng-template #header>
+                <tr>
+                    <th>{{ 'leaves.staff' | translate }}</th>
+                    <th pSortableColumn="leaveType" style="width:11%">{{ 'leaves.type' | translate }} <p-sortIcon field="leaveType" /></th>
+                    <th pSortableColumn="startDate">{{ 'leaves.period' | translate }} <p-sortIcon field="startDate" /></th>
+                    <th style="width:7%" class="text-center">{{ 'leaves.days' | translate }}</th>
+                    <th>{{ 'leaves.reason' | translate }}</th>
+                    <th pSortableColumn="status" style="width:10%">{{ 'common.status' | translate }} <p-sortIcon field="status" /></th>
+                    <th style="width:16%">{{ 'common.actions' | translate }}</th>
+                </tr>
+            </ng-template>
+
+            <ng-template #body let-l>
+                <tr>
+                    <td>
+                        <div class="font-semibold">{{ l.staffName }}</div>
+                        <div class="text-sm text-muted-color">{{ l.staffCode }}</div>
+                    </td>
+                    <td><p-tag [value]="l.leaveType" severity="secondary" /></td>
+                    <td class="text-sm">{{ l.startDate | date:'mediumDate' }} → {{ l.endDate | date:'mediumDate' }}</td>
+                    <td class="text-center font-semibold">{{ l.days }}</td>
+                    <td class="text-muted-color">{{ l.reason || '—' }}</td>
+                    <td><p-tag [value]="l.status" [severity]="statusSeverity(l.status)" /></td>
+                    <td>
+                        <div class="flex gap-2">
+                            @if (l.status === 'Pending') {
+                                <p-button icon="pi pi-check" [rounded]="true" [outlined]="true" severity="success" size="small" (onClick)="approve(l)" [pTooltip]="'leaves.approve' | translate" tooltipPosition="top" />
+                                <p-button icon="pi pi-times" [rounded]="true" [outlined]="true" severity="warn" size="small" (onClick)="reject(l)" [pTooltip]="'leaves.reject' | translate" tooltipPosition="top" />
+                            }
+                            <p-button icon="pi pi-trash" [rounded]="true" [outlined]="true" severity="danger" size="small" (onClick)="confirmDelete(l)" [pTooltip]="'common.delete' | translate" tooltipPosition="top" />
+                        </div>
+                    </td>
+                </tr>
+            </ng-template>
+
+            <ng-template #emptymessage>
+                <tr><td colspan="7" class="text-center py-8 text-muted-color">{{ 'leaves.noRequests' | translate }}</td></tr>
+            </ng-template>
+        </p-table>
+    </div>
+</div>
+
+<!-- Apply Leave Dialog -->
+<p-dialog [(visible)]="dialogVisible" [header]="'leaves.applyLeaveDialog' | translate" [modal]="true" [style]="{width: '520px'}" [draggable]="false">
+    <div class="flex flex-col gap-4 mt-2">
+        <div>
+            <label class="block font-medium mb-2">{{ 'leaves.staff' | translate }} <span class="text-red-500">*</span></label>
+            <p-select [options]="staffOptions()" [(ngModel)]="form.staffId" optionLabel="label" optionValue="value" [placeholder]="'leaves.selectStaff' | translate" [filter]="true" styleClass="w-full" appendTo="body" />
+            <small class="text-muted-color">{{ 'leaves.staffHint' | translate }}</small>
+        </div>
+        <div class="grid grid-cols-2 gap-4">
+            <div>
+                <label class="block font-medium mb-2">{{ 'leaves.leaveType' | translate }}</label>
+                <p-select [options]="leaveTypes" [(ngModel)]="form.leaveType" optionLabel="label" optionValue="value" styleClass="w-full" appendTo="body" />
+                <small class="text-muted-color">{{ 'leaves.leaveTypeHint' | translate }}</small>
+            </div>
+            <div>
+                <label class="block font-medium mb-2">{{ 'leaves.days' | translate }}</label>
+                <p-inputnumber [(ngModel)]="form.days" [min]="0.5" [step]="0.5" [maxFractionDigits]="1" styleClass="w-full" inputStyleClass="w-full" />
+                <small class="text-muted-color">{{ 'leaves.daysHint' | translate }}</small>
+            </div>
+            <div>
+                <label class="block font-medium mb-2">{{ 'leaves.from' | translate }} <span class="text-red-500">*</span></label>
+                <input pInputText type="date" [(ngModel)]="startStr" (ngModelChange)="recalcDays()" class="w-full" />
+                <small class="text-muted-color">{{ 'leaves.fromHint' | translate }}</small>
+            </div>
+            <div>
+                <label class="block font-medium mb-2">{{ 'leaves.to' | translate }} <span class="text-red-500">*</span></label>
+                <input pInputText type="date" [(ngModel)]="endStr" (ngModelChange)="recalcDays()" class="w-full" />
+                <small class="text-muted-color">{{ 'leaves.toHint' | translate }}</small>
+            </div>
+        </div>
+        <div>
+            <label class="block font-medium mb-2">{{ 'leaves.reason' | translate }}</label>
+            <textarea pTextarea [(ngModel)]="form.reason" rows="2" class="w-full"></textarea>
+            <small class="text-muted-color">{{ 'leaves.reasonHint' | translate }}</small>
+        </div>
+    </div>
+    <ng-template #footer>
+        <p-button [label]="'common.cancel' | translate" icon="pi pi-times" [outlined]="true" (onClick)="dialogVisible = false" />
+        <p-button [label]="'common.submit' | translate" icon="pi pi-check" [loading]="saving()" (onClick)="save()" [disabled]="!canSave() || saving()" />
+    </ng-template>
+</p-dialog>

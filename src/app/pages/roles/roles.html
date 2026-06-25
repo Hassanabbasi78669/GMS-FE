@@ -1,0 +1,184 @@
+        <p-toast />
+        <p-confirmDialog />
+
+        <div class="card !p-0 overflow-hidden">
+            <div class="flex items-center justify-between gap-4 p-6"
+                style="background: linear-gradient(135deg, var(--p-primary-500), var(--p-primary-700)); color:#fff;">
+                <div class="flex items-center gap-4">
+                    <div class="w-12 h-12 rounded-2xl bg-white/20 flex items-center justify-center backdrop-blur">
+                        <i class="pi pi-shield text-2xl"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-2xl font-bold m-0">{{ 'roles.heading' | translate }}</h2>
+                        <span class="text-white/80 text-sm">{{ 'roles.subtitle' | translate }}</span>
+                    </div>
+                </div>
+                <p-button [label]="'roles.addRole' | translate" icon="pi pi-plus" severity="contrast" (onClick)="openNew()" />
+            </div>
+            <div class="p-6">
+
+            <p-iconfield class="mb-4">
+                <p-inputicon class="pi pi-search" />
+                <input pInputText type="text" [(ngModel)]="searchValue"
+                    (ngModelChange)="onSearch($event)"
+                    [placeholder]="'roles.searchPlaceholder' | translate" class="w-full" />
+            </p-iconfield>
+
+            <p-table #dt [value]="roles()" [loading]="loading()"
+                [lazy]="true" (onLazyLoad)="load($event)"
+                [paginator]="true" [rows]="rows" [totalRecords]="total()"
+                [rowsPerPageOptions]="[10,25,50]"
+                [showCurrentPageReport]="true"
+                [currentPageReportTemplate]="'roles.pageReport' | translate"
+                styleClass="p-datatable-gridlines" [tableStyle]="{'min-width': '60rem'}">
+
+                <ng-template #header>
+                    <tr>
+                        <th pSortableColumn="roleCode" style="width:12%">{{ 'roles.code' | translate }} <p-sortIcon field="roleCode" /></th>
+                        <th pSortableColumn="roleName">{{ 'roles.roleName' | translate }} <p-sortIcon field="roleName" /></th>
+                        <th>{{ 'roles.company' | translate }}</th>
+                        <th style="width:8%" class="text-center">{{ 'roles.users' | translate }}</th>
+                        <th pSortableColumn="isSystemRole" style="width:10%">{{ 'roles.type' | translate }} <p-sortIcon field="isSystemRole" /></th>
+                        <th pSortableColumn="isActive" style="width:10%">{{ 'common.status' | translate }} <p-sortIcon field="isActive" /></th>
+                        <th style="width:12%">{{ 'common.actions' | translate }}</th>
+                    </tr>
+                </ng-template>
+
+                <ng-template #body let-role>
+                    <tr>
+                        <td><span class="font-mono text-sm font-semibold text-primary">{{role.roleCode}}</span></td>
+                        <td>
+                            <div class="font-semibold">{{role.roleName}}</div>
+                            <div class="text-sm text-muted-color">{{role.description || '—'}}</div>
+                        </td>
+                        <td>{{role.companyName || ('roles.systemWide' | translate)}}</td>
+                        <td class="text-center">
+                            <p-tag [value]="role.userCount" severity="secondary" />
+                        </td>
+                        <td>
+                            <p-tag [value]="(role.isSystemRole ? 'roles.system' : 'roles.custom') | translate"
+                                [severity]="role.isSystemRole ? 'warn' : 'info'" />
+                        </td>
+                        <td>
+                            <p-tag [value]="(role.isActive ? 'roles.active' : 'roles.inactive') | translate"
+                                [severity]="role.isActive ? 'success' : 'danger'" />
+                        </td>
+                        <td>
+                            <div class="flex gap-2">
+                                <p-button icon="pi pi-pencil" [rounded]="true" [outlined]="true"
+                                    severity="info" size="small" (onClick)="editRole(role)"
+                                    [pTooltip]="'roles.editPermissions' | translate" tooltipPosition="top" />
+                                <p-button [icon]="role.isActive ? 'pi pi-eye-slash' : 'pi pi-eye'"
+                                    [rounded]="true" [outlined]="true"
+                                    [severity]="role.isActive ? 'warn' : 'success'"
+                                    size="small" (onClick)="toggleStatus(role)"
+                                    [disabled]="role.isSystemRole"
+                                    [pTooltip]="(role.isSystemRole ? 'roles.systemLocked' : (role.isActive ? 'roles.deactivate' : 'roles.activate')) | translate"
+                                    tooltipPosition="top" />
+                                <p-button icon="pi pi-trash" [rounded]="true" [outlined]="true"
+                                    severity="danger" size="small" (onClick)="confirmDelete(role)"
+                                    [disabled]="role.isSystemRole"
+                                    [pTooltip]="(role.isSystemRole ? 'roles.systemLocked' : 'common.delete') | translate"
+                                    tooltipPosition="top" />
+                            </div>
+                        </td>
+                    </tr>
+                </ng-template>
+
+                <ng-template #emptymessage>
+                    <tr><td colspan="7" class="text-center py-8 text-muted-color">{{ 'roles.noneFound' | translate }}</td></tr>
+                </ng-template>
+            </p-table>
+            </div>
+        </div>
+
+        <!-- Add / Edit Dialog with permission matrix -->
+        <p-dialog [(visible)]="dialogVisible" [header]="(isEditing ? 'roles.editTitle' : 'roles.newTitle') | translate"
+            [modal]="true" [style]="{width: '820px'}" [draggable]="false">
+
+            <div class="grid grid-cols-2 gap-4 mt-2">
+                <div>
+                    <label class="block font-medium mb-1">{{ 'roles.roleName' | translate }} <span class="text-red-500">*</span></label>
+                    <input pInputText [(ngModel)]="form.roleName" class="w-full" [placeholder]="'roles.roleNamePlaceholder' | translate" />
+                    <small class="text-muted-color">{{ 'roles.roleNameHint' | translate }}</small>
+                </div>
+                <div>
+                    <label class="block font-medium mb-1">{{ 'roles.roleCode' | translate }} <span class="text-red-500">*</span></label>
+                    <input pInputText [(ngModel)]="form.roleCode" class="w-full uppercase" [placeholder]="'roles.roleCodePlaceholder' | translate"
+                        [disabled]="isEditing && form.isSystemRole" />
+                    <small class="text-muted-color">{{ 'roles.roleCodeHint' | translate }}</small>
+                </div>
+                <div>
+                    <label class="block font-medium mb-1">{{ (isEditing ? 'roles.company' : 'roles.companies') | translate }}</label>
+                    @if (isEditing) {
+                        <p-select [options]="companyOptions()" [(ngModel)]="form.companyId"
+                            [placeholder]="'roles.systemWideNoCompany' | translate" optionLabel="label" optionValue="value"
+                            [filter]="true" [showClear]="true" styleClass="w-full" appendTo="body" />
+                        <small class="text-muted-color">{{ 'roles.companyEditHint' | translate }}</small>
+                    } @else {
+                        <p-multiselect [options]="companyOptions()" [(ngModel)]="createCompanyIds"
+                            [placeholder]="'roles.systemWideEmpty' | translate" optionLabel="label" optionValue="value"
+                            [filter]="true" display="chip" styleClass="w-full" appendTo="body" />
+                        <small class="text-muted-color">{{ 'roles.companiesHint' | translate }}</small>
+                    }
+                </div>
+                <div>
+                    <div class="flex items-end gap-3">
+                        <p-toggleswitch [(ngModel)]="form.isActive" [disabled]="form.isSystemRole" />
+                        <span class="font-medium">{{ (form.isActive ? 'roles.active' : 'roles.inactive') | translate }}</span>
+                    </div>
+                    <small class="text-muted-color">{{ 'roles.inactiveHint' | translate }}</small>
+                </div>
+                <div class="col-span-2">
+                    <label class="block font-medium mb-1">{{ 'roles.description' | translate }}</label>
+                    <textarea pTextarea [(ngModel)]="form.description" rows="2" class="w-full"
+                        [placeholder]="'roles.descriptionPlaceholder' | translate"></textarea>
+                    <small class="text-muted-color">{{ 'roles.descriptionHint' | translate }}</small>
+                </div>
+            </div>
+
+            <div class="mt-4">
+                <div class="flex items-center justify-between mb-2">
+                    <label class="font-semibold">{{ 'roles.modulePermissions' | translate }}</label>
+                    <span class="text-sm text-muted-color">{{ 'roles.modulesCount' | translate:{ count: matrix.length } }}</span>
+                </div>
+
+                <p-table [value]="matrix" [scrollable]="true" scrollHeight="320px"
+                    styleClass="p-datatable-sm p-datatable-gridlines" [tableStyle]="{'min-width': '40rem'}">
+                    <ng-template #header>
+                        <tr>
+                            <th style="min-width:12rem">{{ 'roles.module' | translate }}</th>
+                            @for (col of permCols; track col.key) {
+                                <th class="text-center">
+                                    <div class="flex flex-col items-center gap-1">
+                                        <span>{{ col.labelKey | translate }}</span>
+                                        <p-checkbox [binary]="true" [ngModel]="allChecked(col.key)"
+                                            (onChange)="setColumn(col.key, $event.checked)" />
+                                    </div>
+                                </th>
+                            }
+                        </tr>
+                    </ng-template>
+                    <ng-template #body let-row>
+                        <tr>
+                            <td class="font-medium">{{row.moduleName}}</td>
+                            @for (col of permCols; track col.key) {
+                                <td class="text-center"><p-checkbox [binary]="true" [(ngModel)]="row[col.key]" /></td>
+                            }
+                        </tr>
+                    </ng-template>
+                    <ng-template #emptymessage>
+                        <tr><td [attr.colspan]="permCols.length + 1" class="text-center py-6 text-muted-color">
+                            {{ 'roles.noModules' | translate }}
+                        </td></tr>
+                    </ng-template>
+                </p-table>
+            </div>
+
+            <ng-template #footer>
+                <p-button [label]="'common.cancel' | translate" icon="pi pi-times" [outlined]="true" (onClick)="closeDialog()" />
+                <p-button [label]="(isEditing ? 'roles.update' : 'roles.create2') | translate" icon="pi pi-check"
+                    [loading]="saving()" (onClick)="save()"
+                    [disabled]="!form.roleName || !form.roleCode || saving()" />
+            </ng-template>
+        </p-dialog>

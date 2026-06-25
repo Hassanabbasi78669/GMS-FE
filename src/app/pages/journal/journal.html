@@ -1,0 +1,160 @@
+<p-toast />
+<p-confirmDialog />
+
+<div class="card !p-0 overflow-hidden">
+    <div class="flex items-center justify-between gap-4 p-6"
+        style="background: linear-gradient(135deg, var(--p-primary-500), var(--p-primary-700)); color:#fff;">
+        <div class="flex items-center gap-4">
+            <div class="w-12 h-12 rounded-2xl bg-white/20 flex items-center justify-center backdrop-blur">
+                <i class="pi pi-book text-2xl"></i>
+            </div>
+            <div>
+                <h2 class="text-2xl font-bold m-0">{{ 'journal.title' | translate }}</h2>
+                <span class="text-white/80 text-sm">{{ 'journal.subtitle' | translate }}</span>
+            </div>
+        </div>
+        <p-button [label]="'journal.newEntry' | translate" icon="pi pi-plus" severity="contrast" (onClick)="openNew()" />
+    </div>
+
+    <div class="p-6">
+        <p-iconfield class="mb-4">
+            <p-inputicon class="pi pi-search" />
+            <input pInputText type="text" [(ngModel)]="searchValue" (ngModelChange)="onSearch($event)" [placeholder]="'journal.searchPlaceholder' | translate" class="w-full" />
+        </p-iconfield>
+
+        <p-table #dt [value]="journals()" [loading]="loading()" [lazy]="true" (onLazyLoad)="load($event)"
+            [paginator]="true" [rows]="rows" [totalRecords]="total()" [rowsPerPageOptions]="[15,30,50]"
+            [showCurrentPageReport]="true" currentPageReportTemplate="Showing {first} to {last} of {totalRecords}"
+            styleClass="p-datatable-gridlines" [tableStyle]="{'min-width': '64rem'}">
+
+            <ng-template #header>
+                <tr>
+                    <th style="width:11%">{{ 'common.date' | translate }}</th>
+                    <th style="width:16%">{{ 'journal.reference' | translate }}</th>
+                    <th>{{ 'journal.description' | translate }}</th>
+                    <th style="width:10%">{{ 'journal.source' | translate }}</th>
+                    <th style="width:13%" class="text-end">{{ 'common.amount' | translate }}</th>
+                    <th style="width:9%">{{ 'common.status' | translate }}</th>
+                    <th style="width:12%">{{ 'common.actions' | translate }}</th>
+                </tr>
+            </ng-template>
+
+            <ng-template #body let-j>
+                <tr class="cursor-pointer" (click)="view(j)">
+                    <td class="text-sm">{{ j.entryDate | date:'mediumDate' }}</td>
+                    <td><span class="font-mono text-sm font-semibold text-primary">{{ j.reference || ('#' + j.journalId) }}</span></td>
+                    <td class="text-muted-color">{{ j.description || '—' }}</td>
+                    <td><p-tag [value]="j.source" severity="secondary" /></td>
+                    <td class="text-end font-semibold">{{ j.totalDebit | money }}</td>
+                    <td><p-tag [value]="j.status" [severity]="j.status === 'Posted' ? 'success' : 'danger'" /></td>
+                    <td>
+                        <div class="flex gap-2" (click)="$event.stopPropagation()">
+                            <p-button icon="pi pi-eye" [rounded]="true" [outlined]="true" severity="info" size="small" (onClick)="view(j)" [pTooltip]="'journal.view' | translate" tooltipPosition="top" />
+                            @if (j.status === 'Posted') {
+                                <p-button icon="pi pi-ban" [rounded]="true" [outlined]="true" severity="danger" size="small" (onClick)="confirmDelete(j)" [pTooltip]="'journal.void' | translate" tooltipPosition="top" />
+                            }
+                        </div>
+                    </td>
+                </tr>
+            </ng-template>
+
+            <ng-template #emptymessage>
+                <tr><td colspan="7" class="text-center py-8 text-muted-color">{{ 'journal.empty' | translate }}</td></tr>
+            </ng-template>
+        </p-table>
+    </div>
+</div>
+
+<!-- New Entry Dialog -->
+<p-dialog [(visible)]="dialogVisible" [header]="'journal.newEntryTitle' | translate" [modal]="true" [style]="{width: '760px'}" [draggable]="false">
+    <div class="grid grid-cols-3 gap-4 mt-2 mb-4">
+        <div>
+            <label class="block font-medium mb-2">{{ 'journal.company' | translate }} <span class="text-red-500">*</span></label>
+            <p-select [options]="companyOptions()" [(ngModel)]="companyId" optionLabel="label" optionValue="value" [placeholder]="'journal.company' | translate" [filter]="true" styleClass="w-full" appendTo="body" />
+            <small class="text-muted-color">{{ 'journal.companyHint' | translate }}</small>
+        </div>
+        <div>
+            <label class="block font-medium mb-2">{{ 'common.date' | translate }} <span class="text-red-500">*</span></label>
+            <input pInputText type="date" [(ngModel)]="entryDate" class="w-full" />
+            <small class="text-muted-color">{{ 'journal.dateHint' | translate }}</small>
+        </div>
+        <div>
+            <label class="block font-medium mb-2">{{ 'journal.reference' | translate }}</label>
+            <input pInputText [(ngModel)]="reference" class="w-full" [placeholder]="'journal.referencePlaceholder' | translate" />
+            <small class="text-muted-color">{{ 'journal.referenceHint' | translate }}</small>
+        </div>
+        <div class="col-span-3">
+            <label class="block font-medium mb-2">{{ 'journal.description' | translate }}</label>
+            <input pInputText [(ngModel)]="description" class="w-full" />
+            <small class="text-muted-color">{{ 'journal.descriptionHint' | translate }}</small>
+        </div>
+    </div>
+
+    <table class="w-full text-sm">
+        <thead>
+            <tr class="text-muted-color border-b border-surface-200 dark:border-surface-700">
+                <th class="text-start py-2" style="width:40%">{{ 'journal.account' | translate }}</th>
+                <th class="text-end py-2">{{ 'journal.debit' | translate }}</th>
+                <th class="text-end py-2">{{ 'journal.credit' | translate }}</th>
+                <th style="width:5%"></th>
+            </tr>
+        </thead>
+        <tbody>
+            @for (l of lines(); track $index) {
+                <tr class="border-b border-surface-100 dark:border-surface-800">
+                    <td class="py-1 pe-2">
+                        <p-select [options]="accountOptions()" [(ngModel)]="l.accountId" optionLabel="label" optionValue="value" [placeholder]="'journal.selectAccount' | translate" [filter]="true" styleClass="w-full" appendTo="body" />
+                    </td>
+                    <td class="py-1 px-1"><p-inputnumber [(ngModel)]="l.debit" (ngModelChange)="onDebit($index)" [min]="0" [maxFractionDigits]="2" inputStyleClass="w-full text-end" styleClass="w-full" /></td>
+                    <td class="py-1 px-1"><p-inputnumber [(ngModel)]="l.credit" (ngModelChange)="onCredit($index)" [min]="0" [maxFractionDigits]="2" inputStyleClass="w-full text-end" styleClass="w-full" /></td>
+                    <td class="text-center"><p-button icon="pi pi-times" [rounded]="true" [text]="true" severity="danger" size="small" (onClick)="removeLine($index)" /></td>
+                </tr>
+            }
+        </tbody>
+        <tfoot>
+            <tr class="font-semibold">
+                <td class="py-2"><p-button [label]="'journal.addLine' | translate" icon="pi pi-plus" [text]="true" size="small" (onClick)="addLine()" /></td>
+                <td class="text-end py-2">{{ totalDebit() | money }}</td>
+                <td class="text-end py-2">{{ totalCredit() | money }}</td>
+                <td></td>
+            </tr>
+        </tfoot>
+    </table>
+    <small class="text-muted-color block mt-1">{{ 'journal.linesHint' | translate }}</small>
+
+    <div class="mt-2 text-sm" [class.text-green-600]="balanced()" [class.text-red-500]="!balanced()">
+        <i [class]="balanced() ? 'pi pi-check-circle' : 'pi pi-exclamation-circle'"></i>
+        {{ (balanced() ? 'journal.balanced' : 'journal.notBalanced') | translate }}
+    </div>
+
+    <ng-template #footer>
+        <p-button [label]="'common.cancel' | translate" icon="pi pi-times" [outlined]="true" (onClick)="dialogVisible = false" />
+        <p-button [label]="'journal.postEntry' | translate" icon="pi pi-check" [loading]="saving()" (onClick)="save()" [disabled]="!canSave() || saving()" />
+    </ng-template>
+</p-dialog>
+
+<!-- View Dialog -->
+<p-dialog [(visible)]="viewVisible" [header]="'journal.entryTitle' | translate" [modal]="true" [style]="{width: '640px'}" [draggable]="false">
+    @if (viewEntry(); as v) {
+        <div class="flex flex-col gap-2 mb-4 text-sm">
+            <div class="flex justify-between"><span class="text-muted-color">{{ 'journal.reference' | translate }}</span><b>{{ v.reference || ('#' + v.journalId) }}</b></div>
+            <div class="flex justify-between"><span class="text-muted-color">{{ 'common.date' | translate }}</span><span>{{ v.entryDate | date:'mediumDate' }}</span></div>
+            <div class="flex justify-between"><span class="text-muted-color">{{ 'journal.description' | translate }}</span><span>{{ v.description || '—' }}</span></div>
+            <div class="flex justify-between"><span class="text-muted-color">{{ 'journal.source' | translate }}</span><span>{{ v.source }}</span></div>
+        </div>
+        <p-table [value]="v.lines" styleClass="p-datatable-sm p-datatable-gridlines">
+            <ng-template #header><tr><th>{{ 'journal.account' | translate }}</th><th class="text-end">{{ 'journal.debit' | translate }}</th><th class="text-end">{{ 'journal.credit' | translate }}</th></tr></ng-template>
+            <ng-template #body let-l>
+                <tr>
+                    <td>{{ l.accountCode }} — {{ l.accountName }}</td>
+                    <td class="text-end">{{ l.debit ? (l.debit | money) : '' }}</td>
+                    <td class="text-end">{{ l.credit ? (l.credit | money) : '' }}</td>
+                </tr>
+            </ng-template>
+            <ng-template #footer>
+                <tr class="font-bold"><td class="text-end">{{ 'journal.total' | translate }}</td><td class="text-end">{{ v.totalDebit | money }}</td><td class="text-end">{{ v.totalCredit | money }}</td></tr>
+            </ng-template>
+        </p-table>
+    }
+    <ng-template #footer><p-button [label]="'common.close' | translate" icon="pi pi-times" [outlined]="true" (onClick)="viewVisible = false" /></ng-template>
+</p-dialog>

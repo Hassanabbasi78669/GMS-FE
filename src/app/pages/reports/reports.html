@@ -1,0 +1,143 @@
+<p-toast />
+
+<div class="card !p-0 overflow-hidden">
+    <div class="flex items-center gap-4 p-6"
+        style="background: linear-gradient(135deg, var(--p-primary-500), var(--p-primary-700)); color:#fff;">
+        <div class="w-12 h-12 rounded-2xl bg-white/20 flex items-center justify-center backdrop-blur">
+            <i class="pi pi-chart-bar text-2xl"></i>
+        </div>
+        <div>
+            <h2 class="text-2xl font-bold m-0">{{ 'reports.title' | translate }}</h2>
+            <span class="text-white/80 text-sm">{{ 'reports.subtitle' | translate }}</span>
+        </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="flex gap-1 px-4 pt-3 border-b border-surface-200 dark:border-surface-700 overflow-x-auto">
+        @for (t of tabs; track t.key) {
+            <button type="button"
+                class="flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 -mb-px transition-colors whitespace-nowrap"
+                [class.border-primary]="activeTab() === t.key" [class.text-primary]="activeTab() === t.key"
+                [class.border-transparent]="activeTab() !== t.key" [class.text-muted-color]="activeTab() !== t.key"
+                (click)="activeTab.set(t.key)">
+                <i [class]="t.icon"></i> {{ t.label }}
+            </button>
+        }
+    </div>
+
+    <div class="p-6">
+        @switch (activeTab()) {
+
+            <!-- OVERVIEW -->
+            @case ('overview') {
+                <div class="flex items-end gap-2 mb-5 flex-wrap">
+                    <div><label class="block text-xs text-muted-color mb-1">{{ 'reports.from' | translate }}</label><input pInputText type="date" [(ngModel)]="ovFrom" class="text-sm" /></div>
+                    <div><label class="block text-xs text-muted-color mb-1">{{ 'reports.to' | translate }}</label><input pInputText type="date" [(ngModel)]="ovTo" class="text-sm" /></div>
+                    <p-button [label]="'reports.run' | translate" icon="pi pi-refresh" [loading]="sumLoading()" (onClick)="runOverview()" />
+                </div>
+                @if (summary(); as s) {
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                        <div class="rounded-2xl border border-surface-200 dark:border-surface-700 p-4"><div class="text-muted-color text-sm">{{ 'reports.netRevenue' | translate }}</div><div class="text-2xl font-bold text-green-600">{{ s.netRevenue | money }}</div><div class="text-xs text-muted-color mt-1">{{ 'reports.collected' | translate }} {{ s.revenueCollected | money }} · {{ 'reports.refunds' | translate }} {{ s.refunds | money }}</div></div>
+                        <div class="rounded-2xl border border-surface-200 dark:border-surface-700 p-4"><div class="text-muted-color text-sm">{{ 'reports.outstandingDues' | translate }}</div><div class="text-2xl font-bold text-red-500">{{ s.outstandingDues | money }}</div></div>
+                        <div class="rounded-2xl border border-surface-200 dark:border-surface-700 p-4"><div class="text-muted-color text-sm">{{ 'reports.posSales' | translate }}</div><div class="text-2xl font-bold">{{ s.posSalesTotal | money }}</div><div class="text-xs text-muted-color mt-1">{{ 'reports.salesCount' | translate:{ count: s.posSalesCount } }}</div></div>
+                        <div class="rounded-2xl border border-surface-200 dark:border-surface-700 p-4"><div class="text-muted-color text-sm">{{ 'reports.newMembers' | translate }}</div><div class="text-2xl font-bold">{{ s.newMembers }}</div></div>
+                        <div class="rounded-2xl border border-surface-200 dark:border-surface-700 p-4"><div class="text-muted-color text-sm">{{ 'reports.totalMembers' | translate }}</div><div class="text-2xl font-bold">{{ s.totalMembers }}</div></div>
+                        <div class="rounded-2xl border border-surface-200 dark:border-surface-700 p-4"><div class="text-muted-color text-sm">{{ 'reports.activeMembers' | translate }}</div><div class="text-2xl font-bold text-green-600">{{ s.activeMembers }}</div></div>
+                        <div class="rounded-2xl border border-surface-200 dark:border-surface-700 p-4"><div class="text-muted-color text-sm">{{ 'reports.activeMemberships' | translate }}</div><div class="text-2xl font-bold">{{ s.activeMemberships }}</div></div>
+                    </div>
+                    <h4 class="font-semibold mt-8 mb-3">{{ 'reports.collectionsByMethod' | translate }}</h4>
+                    <p-table [value]="s.paymentsByMethod" styleClass="p-datatable-gridlines p-datatable-sm" [tableStyle]="{'max-width':'30rem'}">
+                        <ng-template #header><tr><th>{{ 'reports.method' | translate }}</th><th class="text-end">{{ 'common.amount' | translate }}</th></tr></ng-template>
+                        <ng-template #body let-m><tr><td>{{ m.method }}</td><td class="text-end">{{ m.amount | money }}</td></tr></ng-template>
+                        <ng-template #emptymessage><tr><td colspan="2" class="text-center py-6 text-muted-color">{{ 'reports.noCollections' | translate }}</td></tr></ng-template>
+                    </p-table>
+                }
+            }
+
+            <!-- POS SALES -->
+            @case ('sales') {
+                <div class="flex items-end gap-2 mb-4 flex-wrap">
+                    <p-iconfield class="flex-1 min-w-44"><p-inputicon class="pi pi-search" /><input pInputText [(ngModel)]="salesSearch" (ngModelChange)="filterSales()" [placeholder]="'reports.salesSearchPlaceholder' | translate" class="w-full" /></p-iconfield>
+                    <p-select [options]="customerTypes" [(ngModel)]="salesCustomer" (onChange)="filterSales()" optionLabel="label" optionValue="value" styleClass="w-40" appendTo="body" />
+                    <p-select [options]="saleModes" [(ngModel)]="salesMode" (onChange)="filterSales()" optionLabel="label" optionValue="value" styleClass="w-36" appendTo="body" />
+                    <div><label class="block text-xs text-muted-color mb-1">{{ 'reports.from' | translate }}</label><input pInputText type="date" [(ngModel)]="salesFrom" (ngModelChange)="filterSales()" class="text-sm" /></div>
+                    <div><label class="block text-xs text-muted-color mb-1">{{ 'reports.to' | translate }}</label><input pInputText type="date" [(ngModel)]="salesTo" (ngModelChange)="filterSales()" class="text-sm" /></div>
+                </div>
+                <p-table #salesDt [value]="sales()" [loading]="salesLoading()" [lazy]="true" (onLazyLoad)="loadSales($event)"
+                    [paginator]="true" [rows]="rows" [totalRecords]="salesTotal()" [rowsPerPageOptions]="[10,25,50]"
+                    [showCurrentPageReport]="true" currentPageReportTemplate="{totalRecords} sales" styleClass="p-datatable-gridlines" [tableStyle]="{'min-width':'65rem'}">
+                    <ng-template #header><tr><th>{{ 'reports.receipt' | translate }}</th><th>{{ 'common.date' | translate }}</th><th>{{ 'reports.buyer' | translate }}</th><th>{{ 'reports.items' | translate }}</th><th>{{ 'reports.subtotal' | translate }}</th><th>{{ 'reports.tax' | translate }}</th><th>{{ 'reports.total' | translate }}</th><th>{{ 'reports.payment' | translate }}</th></tr></ng-template>
+                    <ng-template #body let-s>
+                        <tr>
+                            <td class="font-mono text-sm text-primary">{{ s.saleNo }}</td>
+                            <td class="text-sm">{{ s.saleDate | date:'mediumDate' }}</td>
+                            <td><p-tag [value]="s.customerType" [severity]="typeSeverity(s.customerType)" /> <span class="text-sm ms-1">{{ s.customerLabel }}</span></td>
+                            <td>{{ s.itemCount }}</td>
+                            <td>{{ s.subTotal | money }}</td>
+                            <td>{{ s.taxAmount | money }}</td>
+                            <td class="font-semibold">{{ s.totalAmount | money }}</td>
+                            <td class="text-sm">{{ s.paymentMode === 'Dues' ? ('reports.dues' | translate) : (s.method || ('reports.cash' | translate)) }}</td>
+                        </tr>
+                    </ng-template>
+                    <ng-template #emptymessage><tr><td colspan="8" class="text-center py-8 text-muted-color">{{ 'reports.noSales' | translate }}</td></tr></ng-template>
+                </p-table>
+            }
+
+            <!-- PAYMENTS & FEES -->
+            @case ('payments') {
+                <div class="flex items-end gap-2 mb-4 flex-wrap">
+                    <p-iconfield class="flex-1 min-w-44"><p-inputicon class="pi pi-search" /><input pInputText [(ngModel)]="paySearch" (ngModelChange)="filterPayments()" [placeholder]="'reports.paySearchPlaceholder' | translate" class="w-full" /></p-iconfield>
+                    <p-select [options]="payTypes" [(ngModel)]="payType" (onChange)="filterPayments()" optionLabel="label" optionValue="value" styleClass="w-40" appendTo="body" />
+                    <p-select [options]="methods" [(ngModel)]="payMethod" (onChange)="filterPayments()" optionLabel="label" optionValue="value" styleClass="w-36" appendTo="body" />
+                    <div><label class="block text-xs text-muted-color mb-1">{{ 'reports.from' | translate }}</label><input pInputText type="date" [(ngModel)]="payFrom" (ngModelChange)="filterPayments()" class="text-sm" /></div>
+                    <div><label class="block text-xs text-muted-color mb-1">{{ 'reports.to' | translate }}</label><input pInputText type="date" [(ngModel)]="payTo" (ngModelChange)="filterPayments()" class="text-sm" /></div>
+                </div>
+                <p-table #payDt [value]="payments()" [loading]="payLoading()" [lazy]="true" (onLazyLoad)="loadPayments($event)"
+                    [paginator]="true" [rows]="rows" [totalRecords]="payTotal()" [rowsPerPageOptions]="[10,25,50]"
+                    [showCurrentPageReport]="true" currentPageReportTemplate="{totalRecords} payments" styleClass="p-datatable-gridlines" [tableStyle]="{'min-width':'65rem'}">
+                    <ng-template #header><tr><th>{{ 'reports.receipt' | translate }}</th><th>{{ 'common.date' | translate }}</th><th>{{ 'reports.memberCol' | translate }}</th><th>{{ 'reports.for' | translate }}</th><th>{{ 'reports.method' | translate }}</th><th>{{ 'reports.discount' | translate }}</th><th>{{ 'common.amount' | translate }}</th></tr></ng-template>
+                    <ng-template #body let-p>
+                        <tr>
+                            <td class="font-mono text-sm text-primary">{{ p.receiptNo }}</td>
+                            <td class="text-sm">{{ p.paymentDate | date:'mediumDate' }}</td>
+                            <td><div class="font-medium text-sm">{{ p.memberName }}</div><div class="text-xs text-muted-color">{{ p.memberCode }}</div></td>
+                            <td><span class="text-sm">{{ p.paymentType }}</span>@if (p.planName) { <span class="text-xs text-muted-color ms-1">{{ p.planName }}</span> }</td>
+                            <td class="text-sm">{{ p.method }}</td>
+                            <td>{{ p.discount | money }}</td>
+                            <td class="font-semibold" [class.text-red-500]="p.paymentType === 'Refund'">{{ p.paymentType === 'Refund' ? '-' : '' }}{{ p.amount | money }}</td>
+                        </tr>
+                    </ng-template>
+                    <ng-template #emptymessage><tr><td colspan="7" class="text-center py-8 text-muted-color">{{ 'reports.noPayments' | translate }}</td></tr></ng-template>
+                </p-table>
+            }
+
+            <!-- INVENTORY -->
+            @case ('inventory') {
+                <div class="flex items-end gap-2 mb-4 flex-wrap">
+                    <p-iconfield class="flex-1 min-w-44"><p-inputicon class="pi pi-search" /><input pInputText [(ngModel)]="invSearch" (ngModelChange)="filterInventory()" [placeholder]="'reports.invSearchPlaceholder' | translate" class="w-full" /></p-iconfield>
+                    <p-select [options]="itemTypes" [(ngModel)]="invType" (onChange)="filterInventory()" optionLabel="label" optionValue="value" styleClass="w-40" appendTo="body" />
+                    <input pInputText [(ngModel)]="invCategory" (ngModelChange)="filterInventory()" [placeholder]="'reports.category' | translate" class="w-40" />
+                    <label class="flex items-center gap-2 cursor-pointer h-10"><p-checkbox [(ngModel)]="invLowOnly" [binary]="true" (onChange)="filterInventory()" /><span class="text-sm">{{ 'reports.lowStockOnly' | translate }}</span></label>
+                </div>
+                <p-table #invDt [value]="inventory()" [loading]="invLoading()" [lazy]="true" (onLazyLoad)="loadInventory($event)"
+                    [paginator]="true" [rows]="rows" [totalRecords]="invTotal()" [rowsPerPageOptions]="[10,25,50]"
+                    [showCurrentPageReport]="true" currentPageReportTemplate="{totalRecords} items" styleClass="p-datatable-gridlines" [tableStyle]="{'min-width':'70rem'}">
+                    <ng-template #header><tr><th>{{ 'reports.code' | translate }}</th><th>{{ 'reports.item' | translate }}</th><th>{{ 'reports.type' | translate }}</th><th>{{ 'reports.category' | translate }}</th><th>{{ 'reports.onHand' | translate }}</th><th>{{ 'reports.cost' | translate }}</th><th>{{ 'reports.sale' | translate }}</th><th>{{ 'reports.stockValue' | translate }}</th></tr></ng-template>
+                    <ng-template #body let-i>
+                        <tr>
+                            <td class="font-mono text-sm text-primary">{{ i.itemCode }}</td>
+                            <td class="font-medium">{{ i.itemName }}</td>
+                            <td><p-tag [value]="i.itemType" [severity]="i.itemType === 'Sellable' ? 'success' : 'info'" /></td>
+                            <td>{{ i.category || '—' }}</td>
+                            <td>@if (i.itemType === 'Sellable') { <span [class.text-red-500]="i.lowStock">{{ i.quantityOnHand | number:'1.0-2' }} {{ i.unit || '' }}</span> } @else { — }</td>
+                            <td>{{ i.costPrice | money }}</td>
+                            <td>{{ i.salePrice | money }}</td>
+                            <td class="font-semibold">{{ i.stockValue | money }}</td>
+                        </tr>
+                    </ng-template>
+                    <ng-template #emptymessage><tr><td colspan="8" class="text-center py-8 text-muted-color">{{ 'reports.noItems' | translate }}</td></tr></ng-template>
+                </p-table>
+            }
+        }
+    </div>
+</div>

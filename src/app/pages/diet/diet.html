@@ -1,0 +1,172 @@
+<p-toast />
+<p-confirmDialog />
+
+<div class="card !p-0 overflow-hidden">
+    <div class="flex items-center justify-between gap-4 p-6"
+        style="background: linear-gradient(135deg, var(--p-primary-500), var(--p-primary-700)); color:#fff;">
+        <div class="flex items-center gap-4">
+            <div class="w-12 h-12 rounded-2xl bg-white/20 flex items-center justify-center backdrop-blur">
+                <i class="pi pi-heart text-2xl"></i>
+            </div>
+            <div>
+                <h2 class="text-2xl font-bold m-0">{{ 'diet.title' | translate }}</h2>
+                <span class="text-white/80 text-sm">{{ 'diet.subtitle' | translate }}</span>
+            </div>
+        </div>
+        <span [pTooltip]="ctx.isSingleContext() ? '' : ('diet.addTooltip' | translate)" tooltipPosition="left">
+            <p-button [label]="'diet.newPlan' | translate" icon="pi pi-plus" severity="contrast" [disabled]="!ctx.isSingleContext()" (onClick)="openNew()" />
+        </span>
+    </div>
+
+    <div class="p-6">
+        <div class="flex gap-3 mb-4 flex-wrap">
+            <p-iconfield class="flex-1">
+                <p-inputicon class="pi pi-search" />
+                <input pInputText type="text" [(ngModel)]="searchValue" (ngModelChange)="onSearch($event)" [placeholder]="'diet.searchPlaceholder' | translate" class="w-full" />
+            </p-iconfield>
+            <p-select [options]="statusFilters()" [(ngModel)]="statusFilter" (onChange)="onFilter()" optionLabel="label" optionValue="value" styleClass="w-44" appendTo="body" />
+        </div>
+
+        <p-table #dt [value]="plans()" [loading]="loading()" [lazy]="true" (onLazyLoad)="load($event)"
+            [paginator]="true" [rows]="rows" [totalRecords]="total()" [rowsPerPageOptions]="[10,25,50]"
+            [showCurrentPageReport]="true"
+            [currentPageReportTemplate]="'diet.pageReport' | translate"
+            styleClass="p-datatable-gridlines" [tableStyle]="{'min-width': '70rem'}">
+
+            <ng-template #header>
+                <tr><th>{{ 'diet.colTitle' | translate }}</th><th>{{ 'diet.colMember' | translate }}</th><th>{{ 'diet.colTrainer' | translate }}</th><th>{{ 'diet.colGoal' | translate }}</th><th>{{ 'diet.colPeriod' | translate }}</th><th>{{ 'common.status' | translate }}</th><th style="width:12%">{{ 'common.actions' | translate }}</th></tr>
+            </ng-template>
+
+            <ng-template #body let-p>
+                <tr>
+                    <td class="font-medium">{{ p.title }}</td>
+                    <td>{{ p.memberName }}</td>
+                    <td>{{ p.trainerName || '—' }}</td>
+                    <td>{{ p.goal || '—' }}</td>
+                    <td class="text-sm">{{ p.startDate ? (p.startDate | date:'mediumDate') : '—' }}{{ p.endDate ? ' → ' + (p.endDate | date:'mediumDate') : '' }}</td>
+                    <td><p-tag [value]="p.status" [severity]="statusSeverity(p.status)" /></td>
+                    <td>
+                        <div class="flex gap-1">
+                            <p-button icon="pi pi-eye" [rounded]="true" [text]="true" size="small" (onClick)="viewPlan(p)" [pTooltip]="'diet.view' | translate" tooltipPosition="top" />
+                            <p-button icon="pi pi-pencil" [rounded]="true" [text]="true" size="small" (onClick)="editPlan(p)" [pTooltip]="'common.edit' | translate" tooltipPosition="top" />
+                            <p-button icon="pi pi-trash" [rounded]="true" [text]="true" severity="danger" size="small" (onClick)="confirmDelete(p)" [pTooltip]="'common.delete' | translate" tooltipPosition="top" />
+                        </div>
+                    </td>
+                </tr>
+            </ng-template>
+
+            <ng-template #emptymessage>
+                <tr><td colspan="7" class="text-center py-8 text-muted-color">{{ 'diet.empty' | translate }}</td></tr>
+            </ng-template>
+        </p-table>
+    </div>
+</div>
+
+<!-- Add/Edit -->
+<p-dialog [(visible)]="dialogVisible" [header]="(isEditing ? 'diet.editTitle' : 'diet.newTitle') | translate" [modal]="true" [style]="{width: '720px'}" [draggable]="false">
+    <div class="grid grid-cols-2 gap-4 mt-2">
+        <div>
+            <label class="block font-medium mb-1">{{ 'diet.member' | translate }} <span class="text-red-500">*</span></label>
+            <p-select [options]="memberOptions()" [(ngModel)]="form.memberId" optionLabel="label" optionValue="value" [placeholder]="'diet.selectMember' | translate" [filter]="true" styleClass="w-full" appendTo="body" />
+            <small class="text-muted-color">{{ 'diet.memberHint' | translate }}</small>
+        </div>
+        <div>
+            <label class="block font-medium mb-1">{{ 'diet.trainer' | translate }}</label>
+            <p-select [options]="trainerOptions()" [(ngModel)]="form.trainerId" optionLabel="label" optionValue="value" [placeholder]="'diet.optional' | translate" [showClear]="true" [filter]="true" styleClass="w-full" appendTo="body" />
+            <small class="text-muted-color">{{ 'diet.trainerHint' | translate }}</small>
+        </div>
+        <div>
+            <label class="block font-medium mb-1">{{ 'diet.title2' | translate }} <span class="text-red-500">*</span></label>
+            <input pInputText [(ngModel)]="form.title" class="w-full" [placeholder]="'diet.titlePlaceholder' | translate" />
+            <small class="text-muted-color">{{ 'diet.titleHint' | translate }}</small>
+        </div>
+        <div>
+            <label class="block font-medium mb-1">{{ 'diet.goal' | translate }}</label>
+            <input pInputText [(ngModel)]="form.goal" class="w-full" [placeholder]="'diet.goalPlaceholder' | translate" />
+            <small class="text-muted-color">{{ 'diet.goalHint' | translate }}</small>
+        </div>
+        <div>
+            <label class="block font-medium mb-1">{{ 'diet.startDate' | translate }}</label>
+            <input pInputText type="date" [(ngModel)]="startStr" class="w-full" />
+        </div>
+        <div>
+            <label class="block font-medium mb-1">{{ 'diet.endDate' | translate }}</label>
+            <input pInputText type="date" [(ngModel)]="endStr" class="w-full" />
+        </div>
+        <div>
+            <label class="block font-medium mb-1">{{ 'common.status' | translate }}</label>
+            <p-select [options]="statuses()" [(ngModel)]="form.status" optionLabel="label" optionValue="value" styleClass="w-full" appendTo="body" />
+        </div>
+        <div class="col-span-2">
+            <label class="block font-medium mb-1">{{ 'diet.notes' | translate }}</label>
+            <textarea pTextarea [(ngModel)]="form.notes" rows="2" class="w-full" [placeholder]="'diet.notesPlaceholder' | translate"></textarea>
+        </div>
+
+        <!-- Meals editor -->
+        <div class="col-span-2">
+            <div class="flex items-center justify-between mb-2">
+                <label class="font-medium">{{ 'diet.meals' | translate }}</label>
+                <p-button [label]="'diet.addMeal' | translate" icon="pi pi-plus" size="small" [text]="true" (onClick)="addMeal()" />
+            </div>
+            @if (form.meals.length === 0) {
+                <div class="text-sm text-muted-color border border-dashed border-surface-300 dark:border-surface-700 rounded-xl p-4 text-center">
+                    {{ 'diet.noMealsYet' | translate }}
+                </div>
+            }
+            @for (m of form.meals; track $index) {
+                <div class="grid grid-cols-12 gap-2 mb-2 items-start">
+                    <div class="col-span-3">
+                        <p-select [options]="mealTypes()" [(ngModel)]="m.mealType" optionLabel="label" optionValue="value" styleClass="w-full" appendTo="body" />
+                    </div>
+                    <div class="col-span-2">
+                        <input pInputText [(ngModel)]="m.timeOfDay" [placeholder]="'diet.time' | translate" class="w-full" />
+                    </div>
+                    <div class="col-span-5">
+                        <input pInputText [(ngModel)]="m.description" [placeholder]="'diet.foodsInstructions' | translate" class="w-full" />
+                    </div>
+                    <div class="col-span-1">
+                        <p-inputnumber [(ngModel)]="m.calories" [min]="0" [placeholder]="'diet.kcal' | translate" styleClass="w-full" inputStyleClass="w-full" />
+                    </div>
+                    <div class="col-span-1 flex justify-center pt-1">
+                        <p-button icon="pi pi-times" [rounded]="true" [text]="true" severity="danger" size="small" (onClick)="removeMeal($index)" />
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+    <ng-template #footer>
+        <p-button [label]="'common.cancel' | translate" icon="pi pi-times" [outlined]="true" (onClick)="dialogVisible = false" />
+        <p-button [label]="(isEditing ? 'common.update' : 'common.create') | translate" icon="pi pi-check" [loading]="saving()" (onClick)="save()" [disabled]="!canSave() || saving()" />
+    </ng-template>
+</p-dialog>
+
+<!-- View -->
+<p-dialog [(visible)]="viewVisible" [header]="viewing?.title || ('diet.dietPlan' | translate)" [modal]="true" [style]="{width: '600px'}" [draggable]="false">
+    @if (viewing; as v) {
+        <div class="flex flex-col gap-3">
+            <div class="grid grid-cols-2 gap-2 text-sm">
+                <div><span class="text-muted-color">{{ 'diet.memberLabel' | translate }}</span> <b>{{ v.memberName }}</b></div>
+                <div><span class="text-muted-color">{{ 'diet.trainerLabel' | translate }}</span> {{ v.trainerName || '—' }}</div>
+                <div><span class="text-muted-color">{{ 'diet.goalLabel' | translate }}</span> {{ v.goal || '—' }}</div>
+                <div><span class="text-muted-color">{{ 'diet.statusLabel' | translate }}</span> <p-tag [value]="v.status" [severity]="statusSeverity(v.status)" /></div>
+                <div class="col-span-2"><span class="text-muted-color">{{ 'diet.totalLabel' | translate }}</span> <b>{{ v.totalCalories }}</b> {{ 'diet.kcalPerDay' | translate }}</div>
+            </div>
+            @if (v.notes) { <div class="text-sm bg-surface-50 dark:bg-surface-800 rounded-lg p-3">{{ v.notes }}</div> }
+            <div>
+                <div class="font-semibold mb-2">{{ 'diet.meals' | translate }}</div>
+                @for (m of v.meals; track $index) {
+                    <div class="border border-surface-200 dark:border-surface-700 rounded-lg p-3 mb-2">
+                        <div class="flex items-center justify-between">
+                            <span class="font-medium">{{ m.mealType }} <span class="text-muted-color text-sm font-normal">{{ m.timeOfDay }}</span></span>
+                            @if (m.calories) { <span class="text-sm text-primary">{{ m.calories }} {{ 'diet.kcal' | translate }}</span> }
+                        </div>
+                        <div class="text-sm text-muted-color mt-1">{{ m.description }}</div>
+                    </div>
+                } @empty { <div class="text-sm text-muted-color">{{ 'diet.noMeals' | translate }}</div> }
+            </div>
+        </div>
+    }
+    <ng-template #footer>
+        <p-button [label]="'common.close' | translate" icon="pi pi-times" [outlined]="true" (onClick)="viewVisible = false" />
+    </ng-template>
+</p-dialog>

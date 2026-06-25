@@ -1,0 +1,104 @@
+<p-toast />
+<p-confirmDialog />
+
+<div class="card !p-0 overflow-hidden">
+    <div class="flex items-center justify-between gap-4 p-6"
+        style="background: linear-gradient(135deg, var(--p-primary-500), var(--p-primary-700)); color:#fff;">
+        <div class="flex items-center gap-4">
+            <div class="w-12 h-12 rounded-2xl bg-white/20 flex items-center justify-center backdrop-blur">
+                <i class="pi pi-server text-2xl"></i>
+            </div>
+            <div>
+                <h2 class="text-2xl font-bold m-0">{{ 'devices.title' | translate }}</h2>
+                <span class="text-white/80 text-sm">{{ 'devices.subtitle' | translate }}</span>
+            </div>
+        </div>
+        <span [pTooltip]="ctx.isSingleContext() ? '' : ('devices.addTooltip' | translate)" tooltipPosition="left">
+            <p-button [label]="'devices.add' | translate" icon="pi pi-plus" severity="contrast" [disabled]="!ctx.isSingleContext()" (onClick)="openNew()" />
+        </span>
+    </div>
+
+    <div class="p-6">
+        <p-iconfield class="mb-4">
+            <p-inputicon class="pi pi-search" />
+            <input pInputText type="text" [(ngModel)]="searchValue" (ngModelChange)="onSearch()" [placeholder]="'devices.searchPlaceholder' | translate" class="w-full" />
+        </p-iconfield>
+
+        <p-table #dt [value]="devices()" [loading]="loading()" [lazy]="true" (onLazyLoad)="load($event)"
+            [paginator]="true" [rows]="rows" [totalRecords]="total()" [rowsPerPageOptions]="[10,25,50]"
+            [showCurrentPageReport]="true" currentPageReportTemplate="{totalRecords} devices"
+            styleClass="p-datatable-gridlines" [tableStyle]="{'min-width': '75rem'}">
+
+            <ng-template #header>
+                <tr><th>{{ 'common.name' | translate }}</th><th>{{ 'devices.code' | translate }}</th><th>{{ 'devices.type' | translate }}</th><th>{{ 'devices.section' | translate }}</th><th>{{ 'devices.apiKey' | translate }}</th><th>{{ 'devices.lastSeen' | translate }}</th><th>{{ 'common.status' | translate }}</th><th style="width:10%">{{ 'common.actions' | translate }}</th></tr>
+            </ng-template>
+
+            <ng-template #body let-d>
+                <tr>
+                    <td class="font-medium">{{ d.name }}</td>
+                    <td class="font-mono text-sm text-primary">{{ d.deviceCode }}</td>
+                    <td>{{ d.deviceType }}</td>
+                    <td>{{ d.section || '—' }}</td>
+                    <td>
+                        <button class="font-mono text-xs text-primary" (click)="copyKey(d)" [pTooltip]="'devices.copyKey' | translate" tooltipPosition="top">
+                            {{ d.apiKey.slice(0, 8) }}… <i class="pi pi-copy text-[10px]"></i>
+                        </button>
+                    </td>
+                    <td class="text-sm">{{ d.lastSeen ? (d.lastSeen | date:'short') : ('devices.never' | translate) }}</td>
+                    <td><p-tag [value]="(d.isActive ? 'devices.active' : 'devices.inactive') | translate" [severity]="d.isActive ? 'success' : 'secondary'" /></td>
+                    <td>
+                        <div class="flex gap-1">
+                            <p-button icon="pi pi-pencil" [rounded]="true" [text]="true" size="small" (onClick)="editDevice(d)" [pTooltip]="'common.edit' | translate" tooltipPosition="top" />
+                            <p-button icon="pi pi-trash" [rounded]="true" [text]="true" severity="danger" size="small" (onClick)="confirmDelete(d)" [pTooltip]="'common.delete' | translate" tooltipPosition="top" />
+                        </div>
+                    </td>
+                </tr>
+            </ng-template>
+
+            <ng-template #emptymessage>
+                <tr><td colspan="8" class="text-center py-8 text-muted-color">{{ 'devices.empty' | translate }}</td></tr>
+            </ng-template>
+        </p-table>
+    </div>
+</div>
+
+<!-- Add/Edit -->
+<p-dialog [(visible)]="dialogVisible" [header]="(isEditing ? 'devices.editTitle' : 'devices.newTitle') | translate" [modal]="true" [style]="{width: '520px'}" [draggable]="false">
+    <div class="grid grid-cols-2 gap-4 mt-2">
+        <div>
+            <label class="block font-medium mb-1">{{ 'devices.deviceCode' | translate }} <span class="text-red-500">*</span></label>
+            <input pInputText [(ngModel)]="form.deviceCode" class="w-full" [placeholder]="'devices.deviceCodePlaceholder' | translate" />
+            <small class="text-muted-color">{{ 'devices.deviceCodeHint' | translate }}</small>
+        </div>
+        <div>
+            <label class="block font-medium mb-1">{{ 'common.name' | translate }} <span class="text-red-500">*</span></label>
+            <input pInputText [(ngModel)]="form.name" class="w-full" [placeholder]="'devices.namePlaceholder' | translate" />
+            <small class="text-muted-color">{{ 'devices.nameHint' | translate }}</small>
+        </div>
+        <div>
+            <label class="block font-medium mb-1">{{ 'devices.type' | translate }}</label>
+            <p-select [options]="deviceTypes" [(ngModel)]="form.deviceType" optionLabel="label" optionValue="value" styleClass="w-full" appendTo="body" />
+            <small class="text-muted-color">{{ 'devices.typeHint' | translate }}</small>
+        </div>
+        <div>
+            <label class="block font-medium mb-1">{{ 'devices.section' | translate }}</label>
+            <input pInputText [(ngModel)]="form.section" class="w-full" [placeholder]="'devices.sectionPlaceholder' | translate" />
+            <small class="text-muted-color">{{ 'devices.sectionHint' | translate }}</small>
+        </div>
+        <div class="col-span-2">
+            <label class="block font-medium mb-1">{{ 'devices.location' | translate }}</label>
+            <input pInputText [(ngModel)]="form.location" class="w-full" [placeholder]="'devices.locationPlaceholder' | translate" />
+        </div>
+        <div class="col-span-2 flex items-center gap-3">
+            <p-toggleswitch [(ngModel)]="form.isActive" />
+            <span class="font-medium">{{ (form.isActive ? 'devices.active' : 'devices.inactive') | translate }}</span>
+        </div>
+        @if (isEditing) {
+            <div class="col-span-2 text-xs text-muted-color">{{ 'devices.apiKeyHint' | translate }}</div>
+        }
+    </div>
+    <ng-template #footer>
+        <p-button [label]="'common.cancel' | translate" icon="pi pi-times" [outlined]="true" (onClick)="dialogVisible = false" />
+        <p-button [label]="(isEditing ? 'devices.update' : 'devices.create') | translate" icon="pi pi-check" [loading]="saving()" (onClick)="save()" [disabled]="!canSave() || saving()" />
+    </ng-template>
+</p-dialog>

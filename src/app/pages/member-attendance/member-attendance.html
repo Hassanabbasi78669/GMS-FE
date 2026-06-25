@@ -1,0 +1,118 @@
+<p-toast />
+<p-confirmDialog />
+
+<div class="card !p-0 overflow-hidden">
+    <div class="flex items-center justify-between gap-4 p-6"
+        style="background: linear-gradient(135deg, var(--p-primary-500), var(--p-primary-700)); color:#fff;">
+        <div class="flex items-center gap-4">
+            <div class="w-12 h-12 rounded-2xl bg-white/20 flex items-center justify-center backdrop-blur">
+                <i class="pi pi-calendar-clock text-2xl"></i>
+            </div>
+            <div>
+                <h2 class="text-2xl font-bold m-0">{{ 'memberAttendance.title' | translate }}</h2>
+                <span class="text-white/80 text-sm">{{ 'memberAttendance.subtitle' | translate }}</span>
+            </div>
+        </div>
+        <span [pTooltip]="ctx.isSingleContext() ? '' : ('memberAttendance.checkInTooltip' | translate)" tooltipPosition="left">
+            <p-button [label]="'memberAttendance.checkInButton' | translate" icon="pi pi-sign-in" severity="contrast"
+                [disabled]="!ctx.isSingleContext()" (onClick)="openNew()" />
+        </span>
+    </div>
+
+    <div class="p-6">
+        <!-- Summary cards -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+            <div class="rounded-2xl border border-surface-200 dark:border-surface-700 p-4">
+                <div class="flex items-center gap-2 text-muted-color text-sm"><i class="pi pi-users"></i> {{ 'memberAttendance.presentToday' | translate }}</div>
+                <div class="text-2xl font-bold mt-1">{{ summary().presentToday }}</div>
+            </div>
+            <div class="rounded-2xl border border-surface-200 dark:border-surface-700 p-4">
+                <div class="flex items-center gap-2 text-muted-color text-sm"><i class="pi pi-sign-in"></i> {{ 'memberAttendance.currentlyIn' | translate }}</div>
+                <div class="text-2xl font-bold mt-1 text-green-600">{{ summary().currentlyIn }}</div>
+            </div>
+        </div>
+
+        <p-iconfield class="mb-4">
+            <p-inputicon class="pi pi-search" />
+            <input pInputText type="text" [(ngModel)]="searchValue" (ngModelChange)="onSearch($event)"
+                [placeholder]="'memberAttendance.searchPlaceholder' | translate" class="w-full" />
+        </p-iconfield>
+
+        <p-table #dt [value]="records()" [loading]="loading()" [lazy]="true" (onLazyLoad)="load($event)"
+            [paginator]="true" [rows]="rows" [totalRecords]="total()" [rowsPerPageOptions]="[10,25,50]"
+            [showCurrentPageReport]="true"
+            [currentPageReportTemplate]="'memberAttendance.reportTemplate' | translate"
+            styleClass="p-datatable-gridlines" [tableStyle]="{'min-width': '60rem'}">
+
+            <ng-template #header>
+                <tr>
+                    <th>{{ 'memberAttendance.colMember' | translate }}</th>
+                    <th pSortableColumn="date">{{ 'common.date' | translate }} <p-sortIcon field="date" /></th>
+                    <th pSortableColumn="checkInTime">{{ 'memberAttendance.colCheckIn' | translate }} <p-sortIcon field="checkInTime" /></th>
+                    <th>{{ 'memberAttendance.colCheckOut' | translate }}</th>
+                    <th>{{ 'memberAttendance.colSection' | translate }}</th>
+                    <th>{{ 'common.status' | translate }}</th>
+                    <th style="width:10%">{{ 'common.actions' | translate }}</th>
+                </tr>
+            </ng-template>
+
+            <ng-template #body let-a>
+                <tr>
+                    <td>
+                        <div class="font-semibold">{{ a.memberName }}</div>
+                        <div class="text-sm text-muted-color">{{ a.memberCode }}</div>
+                    </td>
+                    <td>{{ a.date | date:'mediumDate' }}</td>
+                    <td>{{ a.checkInTime | date:'shortTime' }}</td>
+                    <td>{{ a.checkOutTime ? (a.checkOutTime | date:'shortTime') : '—' }}</td>
+                    <td>{{ a.section || '—' }}</td>
+                    <td>
+                        <p-tag [value]="(a.checkOutTime ? 'memberAttendance.checkedOut' : 'memberAttendance.inGym') | translate"
+                            [severity]="a.checkOutTime ? 'secondary' : 'success'" />
+                    </td>
+                    <td>
+                        <div class="flex gap-1">
+                            @if (!a.checkOutTime) {
+                                <p-button icon="pi pi-sign-out" [rounded]="true" [outlined]="true" severity="warn"
+                                    size="small" (onClick)="checkOut(a)" [pTooltip]="'memberAttendance.checkOutTooltip' | translate" tooltipPosition="top" />
+                            }
+                            <p-button icon="pi pi-trash" [rounded]="true" [outlined]="true" severity="danger"
+                                size="small" (onClick)="confirmDelete(a)" [pTooltip]="'common.delete' | translate" tooltipPosition="top" />
+                        </div>
+                    </td>
+                </tr>
+            </ng-template>
+
+            <ng-template #emptymessage>
+                <tr><td colspan="7" class="text-center py-8 text-muted-color">{{ 'memberAttendance.emptyMessage' | translate }}</td></tr>
+            </ng-template>
+        </p-table>
+    </div>
+</div>
+
+<!-- Check In Dialog -->
+<p-dialog [(visible)]="dialogVisible" [header]="'memberAttendance.dialogTitle' | translate" [modal]="true" [style]="{width: '460px'}" [draggable]="false">
+    <div class="flex flex-col gap-4 mt-2">
+        <div>
+            <label class="block font-medium mb-1">{{ 'memberAttendance.colMember' | translate }} <span class="text-red-500">*</span></label>
+            <p-select [options]="memberOptions()" [(ngModel)]="form.memberId"
+                optionLabel="label" optionValue="value" [placeholder]="'memberAttendance.selectMember' | translate" [filter]="true"
+                styleClass="w-full" appendTo="body" />
+            <small class="text-muted-color">{{ 'memberAttendance.memberHint' | translate }}</small>
+        </div>
+        <div>
+            <label class="block font-medium mb-1">{{ 'memberAttendance.sectionLabel' | translate }} <span class="text-muted-color font-normal">{{ 'memberAttendance.optional' | translate }}</span></label>
+            <input pInputText [(ngModel)]="form.section" [placeholder]="'memberAttendance.sectionPlaceholder' | translate" class="w-full" />
+            <small class="text-muted-color">{{ 'memberAttendance.sectionHint' | translate }}</small>
+        </div>
+        <div>
+            <label class="block font-medium mb-1">{{ 'memberAttendance.notes' | translate }}</label>
+            <textarea pTextarea [(ngModel)]="form.notes" rows="2" class="w-full"></textarea>
+            <small class="text-muted-color">{{ 'memberAttendance.notesHint' | translate }}</small>
+        </div>
+    </div>
+    <ng-template #footer>
+        <p-button [label]="'common.cancel' | translate" icon="pi pi-times" [outlined]="true" (onClick)="dialogVisible = false" />
+        <p-button [label]="'memberAttendance.checkInButton' | translate" icon="pi pi-sign-in" [loading]="saving()" (onClick)="save()" [disabled]="!canSave() || saving()" />
+    </ng-template>
+</p-dialog>

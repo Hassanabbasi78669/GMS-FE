@@ -1,0 +1,164 @@
+<p-toast />
+
+<div class="card !p-0 overflow-hidden">
+    <div class="flex items-center justify-between gap-4 p-6"
+        style="background: linear-gradient(135deg, var(--p-primary-500), var(--p-primary-700)); color:#fff;">
+        <div class="flex items-center gap-4">
+            <div class="w-12 h-12 rounded-2xl bg-white/20 flex items-center justify-center backdrop-blur">
+                <i class="pi pi-database text-2xl"></i>
+            </div>
+            <div>
+                <h2 class="text-2xl font-bold m-0">{{ 'stock.title' | translate }}</h2>
+                <span class="text-white/80 text-sm">{{ 'stock.subtitle' | translate }}</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="p-6">
+        <p-iconfield class="mb-4">
+            <p-inputicon class="pi pi-search" />
+            <input pInputText type="text" [(ngModel)]="searchValue" (ngModelChange)="onSearch($event)"
+                [placeholder]="'stock.searchPlaceholder' | translate" class="w-full" />
+        </p-iconfield>
+
+        <p-table #dt [value]="items()" [loading]="loading()" [lazy]="true" (onLazyLoad)="load($event)"
+            [paginator]="true" [rows]="rows" [totalRecords]="total()" [rowsPerPageOptions]="[10,25,50]"
+            [showCurrentPageReport]="true"
+            [currentPageReportTemplate]="'stock.pageReport' | translate"
+            styleClass="p-datatable-gridlines" [tableStyle]="{'min-width': '70rem'}">
+
+            <ng-template #header>
+                <tr>
+                    <th>{{ 'stock.colCode' | translate }}</th><th>{{ 'stock.colItem' | translate }}</th><th>{{ 'stock.colUnit' | translate }}</th><th>{{ 'stock.colOnHand' | translate }}</th><th>{{ 'stock.colReorder' | translate }}</th><th>{{ 'common.status' | translate }}</th><th style="width:18%">{{ 'common.actions' | translate }}</th>
+                </tr>
+            </ng-template>
+
+            <ng-template #body let-i>
+                <tr>
+                    <td class="font-mono text-sm font-semibold text-primary">{{ i.itemCode }}</td>
+                    <td class="font-medium">{{ i.itemName }}</td>
+                    <td>{{ i.unit || '—' }}{{ i.packSize > 1 ? ' (' + i.packSize + '/pack)' : '' }}</td>
+                    <td class="font-semibold" [class.text-red-500]="i.lowStock">{{ i.quantityOnHand | number:'1.0-2' }}</td>
+                    <td>{{ i.reorderLevel }}</td>
+                    <td>
+                        @if (i.lowStock) { <p-tag [value]="'stock.low' | translate" severity="danger" /> } @else { <p-tag [value]="'stock.ok' | translate" severity="success" /> }
+                    </td>
+                    <td>
+                        <div class="flex gap-1">
+                            <p-button [label]="'stock.replenish' | translate" icon="pi pi-plus" size="small" (onClick)="openReplenish(i)" />
+                            <p-button icon="pi pi-sliders-h" [rounded]="true" [text]="true" size="small" (onClick)="openAdjust(i)" [pTooltip]="'stock.adjustCount' | translate" tooltipPosition="top" />
+                            <p-button icon="pi pi-trash" [rounded]="true" [text]="true" severity="danger" size="small" (onClick)="openWriteOff(i)" [pTooltip]="'stock.writeOff' | translate" tooltipPosition="top" />
+                            <p-button icon="pi pi-history" [rounded]="true" [text]="true" severity="secondary" size="small" (onClick)="openMovements(i)" [pTooltip]="'stock.movements' | translate" tooltipPosition="top" />
+                        </div>
+                    </td>
+                </tr>
+            </ng-template>
+
+            <ng-template #emptymessage>
+                <tr><td colspan="7" class="text-center py-8 text-muted-color">{{ 'stock.empty' | translate }}</td></tr>
+            </ng-template>
+        </p-table>
+    </div>
+</div>
+
+<!-- Replenish -->
+<p-dialog [(visible)]="replenishVisible" [header]="('stock.replenishTitle' | translate) + (selected?.itemName || '')" [modal]="true" [style]="{width: '480px'}" [draggable]="false">
+    <div class="grid grid-cols-2 gap-4 mt-2">
+        <div>
+            <label class="block font-medium mb-1">{{ 'stock.quantityBase' | translate }} <span class="text-red-500">*</span></label>
+            <p-inputnumber [(ngModel)]="replenishForm.quantity" [min]="0" [maxFractionDigits]="2" styleClass="w-full" inputStyleClass="w-full" />
+            <small class="text-muted-color">{{ 'stock.quantityBaseHint' | translate }}</small>
+        </div>
+        <div>
+            <label class="block font-medium mb-1">{{ 'stock.unitCost' | translate }}</label>
+            <p-inputnumber [(ngModel)]="replenishForm.unitCost" [min]="0" [maxFractionDigits]="2" styleClass="w-full" inputStyleClass="w-full" />
+            <small class="text-muted-color">{{ 'stock.unitCostHint' | translate }}</small>
+        </div>
+        <div class="col-span-2">
+            <label class="block font-medium mb-1">{{ 'stock.reference' | translate }}</label>
+            <input pInputText [(ngModel)]="replenishForm.reference" class="w-full" [placeholder]="'stock.referencePlaceholder' | translate" />
+            <small class="text-muted-color">{{ 'stock.referenceHint' | translate }}</small>
+        </div>
+        <div class="col-span-2 text-sm font-semibold text-primary">{{ 'stock.postAccounting' | translate }}</div>
+        <div>
+            <label class="block font-medium mb-1">{{ 'stock.inventoryDr' | translate }}</label>
+            <p-select [options]="assetAccounts()" [(ngModel)]="replenishForm.inventoryAccountId" optionLabel="label" optionValue="value" [placeholder]="'stock.skip' | translate" [showClear]="true" [filter]="true" styleClass="w-full" appendTo="body" />
+            <small class="text-muted-color">{{ 'stock.inventoryDrHint' | translate }}</small>
+        </div>
+        <div>
+            <label class="block font-medium mb-1">{{ 'stock.paidFromCr' | translate }}</label>
+            <p-select [options]="allAccounts()" [(ngModel)]="replenishForm.creditAccountId" optionLabel="label" optionValue="value" [placeholder]="'stock.skip' | translate" [showClear]="true" [filter]="true" styleClass="w-full" appendTo="body" />
+            <small class="text-muted-color">{{ 'stock.paidFromHint' | translate }}</small>
+        </div>
+        <div class="col-span-2"><label class="block font-medium mb-1">{{ 'stock.notes' | translate }}</label><textarea pTextarea [(ngModel)]="replenishForm.notes" rows="2" class="w-full"></textarea><small class="text-muted-color">{{ 'stock.replenishNotesHint' | translate }}</small></div>
+    </div>
+    <ng-template #footer>
+        <p-button [label]="'common.cancel' | translate" icon="pi pi-times" [outlined]="true" (onClick)="replenishVisible = false" />
+        <p-button [label]="'stock.addStock' | translate" icon="pi pi-check" [loading]="saving()" (onClick)="saveReplenish()" [disabled]="replenishForm.quantity <= 0 || saving()" />
+    </ng-template>
+</p-dialog>
+
+<!-- Write-off -->
+<p-dialog [(visible)]="writeOffVisible" [header]="('stock.writeOffTitle' | translate) + (selected?.itemName || '')" [modal]="true" [style]="{width: '460px'}" [draggable]="false">
+    <div class="grid grid-cols-2 gap-4 mt-2">
+        <div class="col-span-2">
+            <label class="block font-medium mb-1">{{ 'stock.quantityRemove' | translate }} <span class="text-red-500">*</span></label>
+            <p-inputnumber [(ngModel)]="writeOffForm.quantity" [min]="0" [maxFractionDigits]="2" styleClass="w-full" inputStyleClass="w-full" />
+            <small class="text-muted-color">{{ 'stock.quantityRemoveHint' | translate }}</small>
+        </div>
+        <div class="col-span-2 text-sm font-semibold text-primary">{{ 'stock.postAccounting' | translate }}</div>
+        <div>
+            <label class="block font-medium mb-1">{{ 'stock.lossDr' | translate }}</label>
+            <p-select [options]="expenseAccounts()" [(ngModel)]="writeOffForm.lossAccountId" optionLabel="label" optionValue="value" [placeholder]="'stock.skip' | translate" [showClear]="true" [filter]="true" styleClass="w-full" appendTo="body" />
+            <small class="text-muted-color">{{ 'stock.lossDrHint' | translate }}</small>
+        </div>
+        <div>
+            <label class="block font-medium mb-1">{{ 'stock.inventoryCr' | translate }}</label>
+            <p-select [options]="assetAccounts()" [(ngModel)]="writeOffForm.inventoryAccountId" optionLabel="label" optionValue="value" [placeholder]="'stock.skip' | translate" [showClear]="true" [filter]="true" styleClass="w-full" appendTo="body" />
+            <small class="text-muted-color">{{ 'stock.inventoryCrHint' | translate }}</small>
+        </div>
+        <div class="col-span-2"><label class="block font-medium mb-1">{{ 'stock.reasonNotes' | translate }}</label><textarea pTextarea [(ngModel)]="writeOffForm.notes" rows="2" class="w-full"></textarea><small class="text-muted-color">{{ 'stock.writeOffNotesHint' | translate }}</small></div>
+    </div>
+    <ng-template #footer>
+        <p-button [label]="'common.cancel' | translate" icon="pi pi-times" [outlined]="true" (onClick)="writeOffVisible = false" />
+        <p-button [label]="'stock.writeOffAction' | translate" icon="pi pi-check" severity="danger" [loading]="saving()" (onClick)="saveWriteOff()" [disabled]="writeOffForm.quantity <= 0 || saving()" />
+    </ng-template>
+</p-dialog>
+
+<!-- Adjust -->
+<p-dialog [(visible)]="adjustVisible" [header]="('stock.adjustTitle' | translate) + (selected?.itemName || '')" [modal]="true" [style]="{width: '420px'}" [draggable]="false">
+    <div class="flex flex-col gap-4 mt-2">
+        <div>
+            <label class="block font-medium mb-2">{{ 'stock.countedOnHand' | translate }} <span class="text-red-500">*</span></label>
+            <p-inputnumber [(ngModel)]="adjustForm.countedQuantity" [min]="0" [maxFractionDigits]="2" styleClass="w-full" inputStyleClass="w-full" />
+            <small class="text-muted-color">{{ 'stock.systemShows' | translate }} {{ selected?.quantityOnHand | number:'1.0-2' }}. {{ 'stock.differenceRecorded' | translate }}</small>
+        </div>
+        <div><label class="block font-medium mb-1">{{ 'stock.notes' | translate }}</label><textarea pTextarea [(ngModel)]="adjustForm.notes" rows="2" class="w-full"></textarea><small class="text-muted-color">{{ 'stock.adjustNotesHint' | translate }}</small></div>
+    </div>
+    <ng-template #footer>
+        <p-button [label]="'common.cancel' | translate" icon="pi pi-times" [outlined]="true" (onClick)="adjustVisible = false" />
+        <p-button [label]="'common.save' | translate" icon="pi pi-check" [loading]="saving()" (onClick)="saveAdjust()" [disabled]="saving()" />
+    </ng-template>
+</p-dialog>
+
+<!-- Movements -->
+<p-dialog [(visible)]="movementsVisible" [header]="('stock.movementsTitle' | translate) + (selected?.itemName || '')" [modal]="true" [style]="{width: '640px'}" [draggable]="false">
+    <p-table [value]="movements()" styleClass="p-datatable-gridlines p-datatable-sm">
+        <ng-template #header>
+            <tr><th>{{ 'stock.colType' | translate }}</th><th>{{ 'stock.colQty' | translate }}</th><th>{{ 'stock.unitCost' | translate }}</th><th>{{ 'stock.colTotal' | translate }}</th><th>{{ 'common.date' | translate }}</th><th>{{ 'stock.notes' | translate }}</th></tr>
+        </ng-template>
+        <ng-template #body let-m>
+            <tr>
+                <td><p-tag [value]="m.movementType" [severity]="movementSeverity(m.movementType)" /></td>
+                <td [class.text-red-500]="m.quantity < 0">{{ m.quantity | number:'1.0-2' }}</td>
+                <td>{{ m.unitCost | money }}</td>
+                <td>{{ m.totalCost | money }}</td>
+                <td class="text-sm">{{ m.movementDate | date:'mediumDate' }}</td>
+                <td class="text-sm text-muted-color">{{ m.notes || m.reference || '—' }}</td>
+            </tr>
+        </ng-template>
+        <ng-template #emptymessage>
+            <tr><td colspan="6" class="text-center py-6 text-muted-color">{{ 'stock.noMovements' | translate }}</td></tr>
+        </ng-template>
+    </p-table>
+</p-dialog>

@@ -1,0 +1,98 @@
+<p-toast />
+<p-confirmDialog />
+
+<div class="card !p-0 overflow-hidden">
+    <div class="flex items-center justify-between gap-4 p-6"
+        style="background: linear-gradient(135deg, var(--p-primary-500), var(--p-primary-700)); color:#fff;">
+        <div class="flex items-center gap-4">
+            <div class="w-12 h-12 rounded-2xl bg-white/20 flex items-center justify-center backdrop-blur">
+                <i class="pi pi-bookmark text-2xl"></i>
+            </div>
+            <div>
+                <h2 class="text-2xl font-bold m-0">{{ 'classes.title' | translate }}</h2>
+                <span class="text-white/80 text-sm">{{ 'classes.subtitle' | translate }}</span>
+            </div>
+        </div>
+        <span [pTooltip]="ctx.isSingleContext() ? '' : ('classes.addTooltip' | translate)" tooltipPosition="left">
+            <p-button [label]="'classes.addClass' | translate" icon="pi pi-plus" severity="contrast" [disabled]="!ctx.isSingleContext()" (onClick)="openNew()" />
+        </span>
+    </div>
+
+    <div class="p-6">
+        <p-iconfield class="mb-4">
+            <p-inputicon class="pi pi-search" />
+            <input pInputText type="text" [(ngModel)]="searchValue" (ngModelChange)="onSearch()" [placeholder]="'classes.searchPlaceholder' | translate" class="w-full" />
+        </p-iconfield>
+
+        <p-table #dt [value]="classes()" [loading]="loading()" [lazy]="true" (onLazyLoad)="load($event)"
+            [paginator]="true" [rows]="rows" [totalRecords]="total()" [rowsPerPageOptions]="[10,25,50]"
+            [showCurrentPageReport]="true" [currentPageReportTemplate]="'{totalRecords} ' + ('classes.reportSuffix' | translate)"
+            styleClass="p-datatable-gridlines" [tableStyle]="{'min-width': '70rem'}">
+
+            <ng-template #header>
+                <tr><th>{{ 'classes.colClass' | translate }}</th><th>{{ 'classes.colCategory' | translate }}</th><th>{{ 'classes.colTrainer' | translate }}</th><th>{{ 'classes.colCapacity' | translate }}</th><th>{{ 'classes.colDuration' | translate }}</th><th>{{ 'classes.colFee' | translate }}</th><th>{{ 'common.status' | translate }}</th><th style="width:10%">{{ 'common.actions' | translate }}</th></tr>
+            </ng-template>
+
+            <ng-template #body let-c>
+                <tr>
+                    <td><span class="inline-block w-3 h-3 rounded-full me-2 align-middle" [style.background]="c.color || 'var(--p-primary-color)'"></span><span class="font-medium">{{ c.name }}</span></td>
+                    <td>{{ c.category || '—' }}</td>
+                    <td>{{ c.defaultTrainerName || '—' }}</td>
+                    <td>{{ c.capacity }}</td>
+                    <td>{{ c.durationMins }}m</td>
+                    <td>{{ c.fee > 0 ? (c.fee | number:'1.0-2') : ('classes.included' | translate) }}</td>
+                    <td><p-tag [value]="(c.isActive ? 'classes.active' : 'classes.inactive') | translate" [severity]="c.isActive ? 'success' : 'secondary'" /></td>
+                    <td>
+                        <div class="flex gap-1">
+                            <p-button icon="pi pi-pencil" [rounded]="true" [text]="true" size="small" (onClick)="editClass(c)" [pTooltip]="'common.edit' | translate" tooltipPosition="top" />
+                            <p-button icon="pi pi-trash" [rounded]="true" [text]="true" severity="danger" size="small" (onClick)="confirmDelete(c)" [pTooltip]="'common.delete' | translate" tooltipPosition="top" />
+                        </div>
+                    </td>
+                </tr>
+            </ng-template>
+
+            <ng-template #emptymessage><tr><td colspan="8" class="text-center py-8 text-muted-color">{{ 'classes.emptyMessage' | translate }}</td></tr></ng-template>
+        </p-table>
+    </div>
+</div>
+
+<p-dialog [(visible)]="dialogVisible" [header]="(isEditing ? 'classes.editTitle' : 'classes.newTitle') | translate" [modal]="true" [style]="{width: '560px'}" [draggable]="false">
+    <div class="grid grid-cols-2 gap-4 mt-2">
+        <div class="col-span-2">
+            <label class="block font-medium mb-1">{{ 'common.name' | translate }} <span class="text-red-500">*</span></label>
+            <input pInputText [(ngModel)]="form.name" class="w-full" [placeholder]="'classes.namePlaceholder' | translate" />
+        </div>
+        <div>
+            <label class="block font-medium mb-1">{{ 'classes.categoryLabel' | translate }}</label>
+            <input pInputText [(ngModel)]="form.category" class="w-full" [placeholder]="'classes.categoryPlaceholder' | translate" />
+        </div>
+        <div>
+            <label class="block font-medium mb-1">{{ 'classes.defaultTrainer' | translate }}</label>
+            <p-select [options]="trainerOptions()" [(ngModel)]="form.defaultTrainerId" optionLabel="label" optionValue="value" [placeholder]="'classes.none' | translate" [showClear]="true" [filter]="true" styleClass="w-full" appendTo="body" />
+        </div>
+        <div>
+            <label class="block font-medium mb-1">{{ 'classes.colCapacity' | translate }}</label>
+            <p-inputnumber [(ngModel)]="form.capacity" [min]="1" [showButtons]="true" styleClass="w-full" inputStyleClass="w-full" />
+            <small class="text-muted-color">{{ 'classes.capacityHint' | translate }}</small>
+        </div>
+        <div>
+            <label class="block font-medium mb-1">{{ 'classes.durationLabel' | translate }}</label>
+            <p-inputnumber [(ngModel)]="form.durationMins" [min]="5" [step]="5" [showButtons]="true" styleClass="w-full" inputStyleClass="w-full" />
+        </div>
+        <div>
+            <label class="block font-medium mb-1">{{ 'classes.feeLabel' | translate }}</label>
+            <p-inputnumber [(ngModel)]="form.fee" [min]="0" [maxFractionDigits]="2" styleClass="w-full" inputStyleClass="w-full" />
+            <small class="text-muted-color">{{ 'classes.feeHint' | translate }}</small>
+        </div>
+        <div>
+            <label class="block font-medium mb-1">{{ 'classes.colour' | translate }}</label>
+            <input type="color" [(ngModel)]="form.color" class="w-full h-10 rounded border border-surface-300" />
+        </div>
+        <div class="col-span-2"><label class="block font-medium mb-1">{{ 'classes.description' | translate }}</label><textarea pTextarea [(ngModel)]="form.description" rows="2" class="w-full"></textarea></div>
+        <div class="col-span-2 flex items-center gap-3"><p-toggleswitch [(ngModel)]="form.isActive" /><span class="font-medium">{{ (form.isActive ? 'classes.active' : 'classes.inactive') | translate }}</span></div>
+    </div>
+    <ng-template #footer>
+        <p-button [label]="'common.cancel' | translate" icon="pi pi-times" [outlined]="true" (onClick)="dialogVisible = false" />
+        <p-button [label]="(isEditing ? 'classes.update' : 'classes.create') | translate" icon="pi pi-check" [loading]="saving()" (onClick)="save()" [disabled]="!canSave() || saving()" />
+    </ng-template>
+</p-dialog>

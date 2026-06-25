@@ -1,0 +1,18 @@
+{
+  "en": {
+    "menu": {
+      "autoRenewals": "Auto-Renewals",
+      "waivers": "Waivers",
+      "loyalty": "Loyalty",
+      "giftCards": "Gift Cards"
+    }
+  },
+  "ar": {
+    "menu": {
+      "autoRenewals": "التجديد التلقائي",
+      "waivers": "الإقرارات",
+      "loyalty": "الولاء",
+      "giftCards": "بطاقات الهدايا"
+    }
+  }
+}

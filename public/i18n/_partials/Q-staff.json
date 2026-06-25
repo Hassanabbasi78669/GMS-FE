@@ -1,0 +1,14 @@
+{
+  "en": {
+    "staff": {
+      "reportTemplate": "Showing {first} to {last} of {totalRecords}",
+      "viewingContextBanner": "You're viewing <b>{{label}}</b>. Pick a single company and branch from the top bar to add records."
+    }
+  },
+  "ar": {
+    "staff": {
+      "reportTemplate": "عرض {first} إلى {last} من {totalRecords}",
+      "viewingContextBanner": "أنت تعرض <b>{{label}}</b>. اختر شركة وفرعًا واحدًا من الشريط العلوي لإضافة السجلات."
+    }
+  }
+}

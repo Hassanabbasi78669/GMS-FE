@@ -1,0 +1,60 @@
+<p-toast />
+
+<div class="card !p-0 overflow-hidden">
+    <div class="flex items-center justify-between gap-4 p-6 flex-wrap"
+        style="background: linear-gradient(135deg, var(--p-primary-500), var(--p-primary-700)); color:#fff;">
+        <div class="flex items-center gap-4">
+            <div class="w-12 h-12 rounded-2xl bg-white/20 flex items-center justify-center backdrop-blur">
+                <i class="pi pi-list text-2xl"></i>
+            </div>
+            <div>
+                <h2 class="text-2xl font-bold m-0">{{ 'devices.punchLogs.title' | translate }}</h2>
+                <span class="text-white/80 text-sm">{{ 'devices.punchLogs.subtitle' | translate }}</span>
+            </div>
+        </div>
+        <p-button [label]="pending() ? ('devices.punchLogs.processPendingCount' | translate:{ count: pending() }) : ('devices.punchLogs.processPending' | translate)" icon="pi pi-cog" severity="contrast"
+            [loading]="processing()" [disabled]="pending() === 0" (onClick)="process()" />
+    </div>
+
+    <div class="p-6">
+        <div class="flex gap-3 mb-4 flex-wrap">
+            <p-iconfield class="flex-1">
+                <p-inputicon class="pi pi-search" />
+                <input pInputText type="text" [(ngModel)]="searchValue" (ngModelChange)="onSearch()" [placeholder]="'devices.punchLogs.searchPlaceholder' | translate" class="w-full" />
+            </p-iconfield>
+            <p-select [options]="statusFilters" [(ngModel)]="statusFilter" (onChange)="onFilter()" optionLabel="label" optionValue="value" styleClass="w-44" appendTo="body" />
+        </div>
+
+        <p-table #dt [value]="items()" [loading]="loading()" [lazy]="true" (onLazyLoad)="load($event)"
+            [paginator]="true" [rows]="rows" [totalRecords]="total()" [rowsPerPageOptions]="[15,30,50]"
+            [showCurrentPageReport]="true" currentPageReportTemplate="{totalRecords} punches"
+            styleClass="p-datatable-gridlines" [tableStyle]="{'min-width': '75rem'}">
+
+            <ng-template #header>
+                <tr><th>{{ 'devices.punchLogs.time' | translate }}</th><th>{{ 'devices.punchLogs.device' | translate }}</th><th>{{ 'devices.punchLogs.biometricId' | translate }}</th><th>{{ 'devices.punchLogs.dir' | translate }}</th><th>{{ 'devices.section' | translate }}</th><th>{{ 'devices.punchLogs.resolved' | translate }}</th><th>{{ 'common.status' | translate }}</th></tr>
+            </ng-template>
+
+            <ng-template #body let-p>
+                <tr>
+                    <td class="text-sm">{{ p.punchTime | date:'short' }}</td>
+                    <td class="font-mono text-xs text-primary">{{ p.deviceCode }}</td>
+                    <td class="font-mono text-xs">{{ p.biometricId }}</td>
+                    <td class="text-sm">{{ p.direction || ('devices.punchLogs.auto' | translate) }}</td>
+                    <td class="text-sm">{{ p.section || '—' }}</td>
+                    <td>
+                        @if (p.personName) { <span class="text-sm">{{ p.personType }}: <b>{{ p.personName }}</b></span> }
+                        @else { <span class="text-muted-color text-sm">—</span> }
+                    </td>
+                    <td>
+                        <p-tag [value]="p.status" [severity]="statusSeverity(p.status)" />
+                        @if (p.errorMessage) { <div class="text-xs text-muted-color mt-1">{{ p.errorMessage }}</div> }
+                    </td>
+                </tr>
+            </ng-template>
+
+            <ng-template #emptymessage>
+                <tr><td colspan="7" class="text-center py-8 text-muted-color">{{ 'devices.punchLogs.empty' | translate }} <code>/api/devicepunch/ingest</code>.</td></tr>
+            </ng-template>
+        </p-table>
+    </div>
+</div>

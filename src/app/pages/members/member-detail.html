@@ -1,0 +1,455 @@
+<p-toast />
+<p-confirmDialog />
+
+@if (member(); as m) {
+    <!-- Profile card -->
+    <div class="card !p-0 overflow-hidden mb-4">
+        <div class="p-6" style="background: linear-gradient(135deg, var(--p-primary-500), var(--p-primary-700)); color:#fff;">
+            <div class="flex items-start justify-between gap-4 flex-wrap">
+                <div class="flex items-center gap-4">
+                    @if (m.profileImage) {
+                        <img [src]="m.profileImage" class="w-20 h-20 rounded-2xl object-cover border-2 border-white/40" alt="" />
+                    } @else {
+                        <div class="w-20 h-20 rounded-2xl bg-white/20 flex items-center justify-center text-3xl font-bold backdrop-blur">
+                            {{ initials(m) }}
+                        </div>
+                    }
+                    <div>
+                        <h2 class="text-2xl font-bold m-0">{{ m.firstName }} {{ m.lastName }}</h2>
+                        <div class="flex items-center gap-2 mt-1 text-white/90">
+                            <span class="font-mono">{{ m.memberCode }}</span>
+                            <span>•</span>
+                            <span>{{ m.phone || m.email || '—' }}</span>
+                        </div>
+                        <div class="mt-2"><p-tag [value]="m.status" [severity]="statusSeverity(m.status)" /></div>
+                    </div>
+                </div>
+                <div class="flex gap-2">
+                    <p-button [label]="'common.back' | translate" icon="pi pi-arrow-left" severity="contrast" [outlined]="true" (onClick)="back()" />
+                    <p-button [label]="'members.detail.newMembership' | translate" icon="pi pi-plus" severity="contrast" (onClick)="openAddMembership()" />
+                </div>
+            </div>
+
+            <!-- Quick stats -->
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mt-6">
+                <div class="bg-white/15 rounded-xl p-3 backdrop-blur">
+                    <div class="text-white/70 text-xs">{{ 'members.detail.currentPlan' | translate }}</div>
+                    <div class="font-semibold">{{ m.currentPlanName || '—' }}</div>
+                </div>
+                <div class="bg-white/15 rounded-xl p-3 backdrop-blur">
+                    <div class="text-white/70 text-xs">{{ 'members.detail.expiry' | translate }}</div>
+                    <div class="font-semibold">{{ m.membershipEndDate ? (m.membershipEndDate | date:'mediumDate') : '—' }}</div>
+                </div>
+                <div class="bg-white/15 rounded-xl p-3 backdrop-blur">
+                    <div class="text-white/70 text-xs">{{ 'members.detail.daysLeft' | translate }}</div>
+                    <div class="font-semibold">{{ m.membershipEndDate ? m.daysRemaining : '—' }}</div>
+                </div>
+                <div class="bg-white/15 rounded-xl p-3 backdrop-blur">
+                    <div class="text-white/70 text-xs">{{ 'members.detail.totalDues' | translate }}</div>
+                    <div class="font-semibold">{{ totalDue() | money }}</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab bar -->
+        <div class="flex gap-1 px-4 pt-3 border-b border-surface-200 dark:border-surface-700 overflow-x-auto">
+            @for (t of tabs; track t.key) {
+                <button type="button"
+                    class="flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 -mb-px transition-colors whitespace-nowrap"
+                    [class.border-primary]="activeTab() === t.key"
+                    [class.text-primary]="activeTab() === t.key"
+                    [class.border-transparent]="activeTab() !== t.key"
+                    [class.text-muted-color]="activeTab() !== t.key"
+                    (click)="activeTab.set(t.key)">
+                    <i [class]="t.icon"></i> {{ t.label | translate }}
+                </button>
+            }
+        </div>
+
+        <div class="p-6">
+            @switch (activeTab()) {
+                @case ('overview') {
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <div>
+                            <h4 class="font-semibold text-primary mb-3">{{ 'members.step.personal' | translate }}</h4>
+                            <dl class="flex flex-col gap-2 text-sm">
+                                <div class="flex justify-between"><dt class="text-muted-color">{{ 'members.genderLabel' | translate }}</dt><dd>{{ m.gender || '—' }}</dd></div>
+                                <div class="flex justify-between"><dt class="text-muted-color">{{ 'members.dob' | translate }}</dt><dd>{{ m.dateOfBirth ? (m.dateOfBirth | date:'mediumDate') : '—' }}</dd></div>
+                                <div class="flex justify-between"><dt class="text-muted-color">{{ 'members.cnic' | translate }}</dt><dd>{{ m.cnic || '—' }}</dd></div>
+                                <div class="flex justify-between"><dt class="text-muted-color">{{ 'members.occupation' | translate }}</dt><dd>{{ m.occupation || '—' }}</dd></div>
+                            </dl>
+                        </div>
+                        <div>
+                            <h4 class="font-semibold text-primary mb-3">{{ 'members.step.contact' | translate }}</h4>
+                            <dl class="flex flex-col gap-2 text-sm">
+                                <div class="flex justify-between"><dt class="text-muted-color">{{ 'members.email' | translate }}</dt><dd>{{ m.email || '—' }}</dd></div>
+                                <div class="flex justify-between"><dt class="text-muted-color">{{ 'members.phone' | translate }}</dt><dd>{{ m.phone || '—' }}</dd></div>
+                                <div class="flex justify-between"><dt class="text-muted-color">{{ 'members.altPhone' | translate }}</dt><dd>{{ m.alternatePhone || '—' }}</dd></div>
+                                <div class="flex justify-between"><dt class="text-muted-color">{{ 'members.city' | translate }}</dt><dd>{{ m.city || '—' }}</dd></div>
+                                <div class="flex justify-between"><dt class="text-muted-color">{{ 'members.address' | translate }}</dt><dd class="text-end">{{ m.address || '—' }}</dd></div>
+                            </dl>
+                        </div>
+                        <div>
+                            <h4 class="font-semibold text-primary mb-3">{{ 'members.detail.healthEmergency' | translate }}</h4>
+                            <dl class="flex flex-col gap-2 text-sm">
+                                <div class="flex justify-between"><dt class="text-muted-color">{{ 'members.bloodGroup' | translate }}</dt><dd>{{ m.bloodGroup || '—' }}</dd></div>
+                                <div class="flex justify-between"><dt class="text-muted-color">{{ 'members.detail.heightWeight' | translate }}</dt><dd>{{ m.height || '—' }} cm / {{ m.weight || '—' }} kg</dd></div>
+                                <div class="flex justify-between"><dt class="text-muted-color">{{ 'members.goal' | translate }}</dt><dd>{{ m.goal || '—' }}</dd></div>
+                                <div class="flex justify-between"><dt class="text-muted-color">{{ 'members.detail.conditions' | translate }}</dt><dd class="text-end">{{ m.medicalConditions || '—' }}</dd></div>
+                                <div class="flex justify-between"><dt class="text-muted-color">{{ 'members.emergencyContact' | translate }}</dt><dd class="text-end">{{ m.emergencyContactName || '—' }}<br/>{{ m.emergencyContactPhone }}</dd></div>
+                            </dl>
+                        </div>
+                    </div>
+                }
+
+                @case ('memberships') {
+                    <div class="flex justify-between items-center mb-4 gap-2 flex-wrap">
+                        <h4 class="font-semibold m-0">{{ 'members.detail.membershipHistory' | translate }}</h4>
+                        <div class="flex items-center gap-3">
+                            @if (creditBalance() > 0) {
+                                <span class="text-sm rounded-full bg-green-100 text-green-700 px-3 py-1"><i class="pi pi-wallet text-xs"></i> {{ 'members.detail.credit' | translate }}: <b>{{ creditBalance() | money }}</b></span>
+                            }
+                            <p-button [label]="'members.detail.newMembership' | translate" icon="pi pi-plus" size="small" (onClick)="openAddMembership()" />
+                        </div>
+                    </div>
+                    <p-table [value]="memberships()" styleClass="p-datatable-gridlines">
+                        <ng-template #header>
+                            <tr>
+                                <th>{{ 'members.colPlan' | translate }}</th><th>{{ 'members.detail.period' | translate }}</th><th>{{ 'members.detail.final' | translate }}</th><th>{{ 'members.detail.due' | translate }}</th><th>{{ 'common.status' | translate }}</th><th>{{ 'members.detail.autoRenew' | translate }}</th><th style="width:22%">{{ 'common.actions' | translate }}</th>
+                            </tr>
+                        </ng-template>
+                        <ng-template #body let-ms>
+                            <tr>
+                                <td class="font-medium">{{ ms.planName }}</td>
+                                <td class="text-sm">{{ ms.startDate | date:'mediumDate' }} → {{ ms.endDate | date:'mediumDate' }}</td>
+                                <td>{{ ms.finalAmount | money }}</td>
+                                <td [class.text-red-500]="ms.dueAmount > 0">{{ ms.dueAmount | money }}</td>
+                                <td><p-tag [value]="ms.status" [severity]="statusSeverity(ms.status)" /></td>
+                                <td><p-toggleswitch [ngModel]="ms.autoRenew" (onChange)="toggleAutoRenew(ms)" /></td>
+                                <td>
+                                    <div class="flex gap-1 flex-wrap">
+                                        @if (ms.status === 'Active') {
+                                            <p-button [label]="'members.detail.freeze' | translate" icon="pi pi-pause" size="small" [outlined]="true" severity="warn" (onClick)="openFreeze(ms)" />
+                                            <p-button [label]="'members.detail.change' | translate" icon="pi pi-sync" size="small" [outlined]="true" (onClick)="openChangePlan(ms)" />
+                                        } @else if (ms.status === 'Frozen') {
+                                            <p-button [label]="'members.detail.resume' | translate" icon="pi pi-play" size="small" [outlined]="true" severity="success" (onClick)="resumeMembership(ms)" />
+                                        }
+                                        @if (ms.dueAmount > 0 && creditBalance() > 0) {
+                                            <p-button [label]="'members.detail.useCredit' | translate" icon="pi pi-wallet" size="small" [outlined]="true" severity="success" (onClick)="applyCreditToMembership(ms)" />
+                                        }
+                                        @if (ms.paidAmount > 0) {
+                                            <p-button icon="pi pi-replay" [rounded]="true" [text]="true" severity="warn" size="small" (onClick)="openRefund(ms)" [pTooltip]="'members.detail.refund' | translate" tooltipPosition="top" />
+                                        }
+                                        <p-button icon="pi pi-trash" [rounded]="true" [text]="true" severity="danger" size="small" (onClick)="deleteMembership(ms)" />
+                                    </div>
+                                </td>
+                            </tr>
+                        </ng-template>
+                        <ng-template #emptymessage>
+                            <tr><td colspan="7" class="text-center py-8 text-muted-color">{{ 'members.detail.noMemberships' | translate }}</td></tr>
+                        </ng-template>
+                    </p-table>
+                }
+
+                @case ('payments') {
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                        <div class="rounded-xl border border-surface-200 dark:border-surface-700 p-4">
+                            <div class="text-muted-color text-sm">{{ 'members.detail.totalBilled' | translate }}</div>
+                            <div class="text-2xl font-bold">{{ (totalPaid() + totalDue()) | money }}</div>
+                        </div>
+                        <div class="rounded-xl border border-surface-200 dark:border-surface-700 p-4">
+                            <div class="text-muted-color text-sm">{{ 'members.detail.totalPaid' | translate }}</div>
+                            <div class="text-2xl font-bold text-green-600">{{ totalPaid() | money }}</div>
+                        </div>
+                        <div class="rounded-xl border border-surface-200 dark:border-surface-700 p-4">
+                            <div class="text-muted-color text-sm">{{ 'members.detail.outstandingDues' | translate }}</div>
+                            <div class="text-2xl font-bold text-red-500">{{ totalDue() | money }}</div>
+                        </div>
+                    </div>
+                    <div class="flex justify-between items-center mb-3">
+                        <h4 class="font-semibold m-0">{{ 'members.detail.paymentHistory' | translate }}</h4>
+                        <p-button [label]="'members.detail.recordPayment' | translate" icon="pi pi-plus" size="small" (onClick)="openRecordPayment()" />
+                    </div>
+                    <p-table [value]="payments()" styleClass="p-datatable-gridlines">
+                        <ng-template #header>
+                            <tr><th>{{ 'members.detail.receipt' | translate }}</th><th>{{ 'members.detail.for' | translate }}</th><th>{{ 'members.detail.method' | translate }}</th><th>{{ 'common.amount' | translate }}</th><th>{{ 'common.date' | translate }}</th><th style="width:6%"></th></tr>
+                        </ng-template>
+                        <ng-template #body let-p>
+                            <tr>
+                                <td class="font-mono text-sm font-semibold text-primary">{{ p.receiptNo }}</td>
+                                <td>
+                                    <p-tag [value]="p.paymentType" [severity]="statusSeverity(p.paymentType === 'Membership' ? 'Active' : 'Inactive')" />
+                                    @if (p.planName) { <span class="text-sm text-muted-color ms-1">{{ p.planName }}</span> }
+                                </td>
+                                <td>{{ p.method }}</td>
+                                <td class="font-semibold" [class.text-red-500]="p.paymentType === 'Refund'">{{ p.paymentType === 'Refund' ? '-' : '' }}{{ p.amount | money }}</td>
+                                <td class="text-sm">{{ p.paymentDate | date:'mediumDate' }}</td>
+                                <td><p-button icon="pi pi-trash" [rounded]="true" [text]="true" severity="danger" size="small" (onClick)="deletePayment(p)" /></td>
+                            </tr>
+                        </ng-template>
+                        <ng-template #emptymessage>
+                            <tr><td colspan="6" class="text-center py-8 text-muted-color">{{ 'members.detail.noPayments' | translate }}</td></tr>
+                        </ng-template>
+                    </p-table>
+                }
+
+                @case ('trainers') {
+                    <!-- Included (plan) trainer -->
+                    <div class="rounded-xl border border-surface-200 dark:border-surface-700 p-4 mb-5 flex items-center gap-4">
+                        <div class="w-12 h-12 rounded-xl bg-primary-50 text-primary flex items-center justify-center text-xl">
+                            <i class="pi pi-gift"></i>
+                        </div>
+                        <div class="flex-1">
+                            <div class="text-muted-color text-xs uppercase tracking-wide">{{ 'members.detail.includedTrainer' | translate }}</div>
+                            @if (trainers()?.includedTrainerName) {
+                                <div class="font-semibold text-lg">{{ trainers()?.includedTrainerName }}</div>
+                                <div class="text-sm text-muted-color" [innerHTML]="'members.detail.includedTrainerNote' | translate:{ plan: m.currentPlanName }"></div>
+                            } @else {
+                                <div class="font-semibold">{{ 'members.detail.none' | translate }}</div>
+                                <div class="text-sm text-muted-color">{{ 'members.detail.noBundledTrainer' | translate }}</div>
+                            }
+                        </div>
+                    </div>
+
+                    <div class="flex justify-between items-center mb-3">
+                        <h4 class="font-semibold m-0">{{ 'members.detail.personalTrainers' | translate }} <span class="text-muted-color font-normal text-sm">{{ 'members.detail.billedExtra' | translate }}</span></h4>
+                        <p-button [label]="'members.detail.addPersonalTrainer' | translate" icon="pi pi-plus" size="small" (onClick)="openAddTrainer()" />
+                    </div>
+                    <p-table [value]="trainers()?.personal || []" styleClass="p-datatable-gridlines">
+                        <ng-template #header>
+                            <tr><th>{{ 'members.detail.trainer' | translate }}</th><th>{{ 'members.detail.focus' | translate }}</th><th>{{ 'members.detail.fee' | translate }}</th><th>{{ 'members.detail.billing' | translate }}</th><th>{{ 'members.detail.since' | translate }}</th><th>{{ 'members.detail.outstanding' | translate }}</th><th style="width:6%"></th></tr>
+                        </ng-template>
+                        <ng-template #body let-t>
+                            <tr>
+                                <td class="font-medium">{{ t.trainerName }}</td>
+                                <td class="text-sm">{{ t.focus || '—' }}</td>
+                                <td>{{ t.fee | money }}</td>
+                                <td><p-tag [value]="(t.feeType === 'OneTime' ? 'members.detail.oneTime' : 'plans.type.Monthly') | translate" [severity]="t.feeType === 'OneTime' ? 'info' : 'success'" /></td>
+                                <td class="text-sm">{{ t.startDate ? (t.startDate | date:'mediumDate') : '—' }}</td>
+                                <td [class.text-red-500]="t.chargeDue > 0">{{ t.chargeDue | money }}</td>
+                                <td><p-button icon="pi pi-trash" [rounded]="true" [text]="true" severity="danger" size="small" (onClick)="removeTrainer(t)" /></td>
+                            </tr>
+                        </ng-template>
+                        <ng-template #emptymessage>
+                            <tr><td colspan="7" class="text-center py-8 text-muted-color">{{ 'members.detail.noPersonalTrainers' | translate }}</td></tr>
+                        </ng-template>
+                    </p-table>
+                }
+
+                @case ('attendance') {
+                    <div class="text-center py-16 text-muted-color">
+                        <i class="pi pi-calendar text-5xl mb-3 block"></i>
+                        {{ 'members.detail.attendanceComingSoon' | translate }}
+                    </div>
+                }
+                @case ('measurements') {
+                    <div class="text-center py-16 text-muted-color">
+                        <i class="pi pi-chart-line text-5xl mb-3 block"></i>
+                        {{ 'members.detail.measurementsComingSoon' | translate }}
+                    </div>
+                }
+                @case ('documents') {
+                    <div class="text-center py-16 text-muted-color">
+                        <i class="pi pi-folder text-5xl mb-3 block"></i>
+                        {{ 'members.detail.documentsComingSoon' | translate }}
+                    </div>
+                }
+            }
+        </div>
+    </div>
+} @else {
+    <div class="card text-center py-16 text-muted-color">
+        @if (loading()) { <i class="pi pi-spin pi-spinner text-3xl"></i> } @else { {{ 'members.detail.notFound' | translate }} }
+    </div>
+}
+
+<!-- Add Membership Dialog -->
+<p-dialog [(visible)]="msDialogVisible" [header]="'members.detail.newMembership' | translate" [modal]="true" [style]="{width: '520px'}" [draggable]="false">
+    <div class="flex flex-col gap-4 mt-2">
+        <div>
+            <label class="block font-medium mb-1">{{ 'members.colPlan' | translate }} <span class="text-red-500">*</span></label>
+            <p-select [options]="plans()" [(ngModel)]="msForm.planId" (onChange)="onPlanChange()"
+                optionLabel="planName" optionValue="planId" [placeholder]="'members.detail.selectPlan' | translate" [filter]="true"
+                styleClass="w-full" appendTo="body" />
+            <small class="text-muted-color">{{ 'members.detail.planHint' | translate }}</small>
+        </div>
+        <div class="grid grid-cols-2 gap-4">
+            <div>
+                <label class="block font-medium mb-1">{{ 'members.detail.startDate' | translate }} <span class="text-red-500">*</span></label>
+                <input pInputText type="date" [(ngModel)]="msStartStr" class="w-full" />
+                <small class="text-muted-color">{{ 'members.detail.startDateHint' | translate }}</small>
+            </div>
+            <div>
+                <label class="block font-medium mb-1">{{ 'members.detail.endDateAuto' | translate }}</label>
+                <input pInputText [value]="endPreview ? (endPreview | date:'mediumDate') : '—'" class="w-full" [disabled]="true" />
+                <small class="text-muted-color">{{ 'members.detail.endDateHint' | translate }}</small>
+            </div>
+            <div class="col-span-2">
+                <label class="block font-medium mb-1">{{ 'members.detail.promotion' | translate }}</label>
+                <p-select [options]="promotions()" [(ngModel)]="msForm.promotionId" (onChange)="onPromoChange()"
+                    optionLabel="promoName" optionValue="promotionId" [placeholder]="'members.detail.noPromotion' | translate"
+                    [showClear]="true" styleClass="w-full" appendTo="body" />
+                <small class="text-muted-color">{{ 'members.detail.promotionHint' | translate }}</small>
+            </div>
+            <div><label class="block font-medium mb-1">{{ 'members.detail.price' | translate }}</label><p-inputnumber [(ngModel)]="msForm.price" [min]="0" [maxFractionDigits]="2" styleClass="w-full" inputStyleClass="w-full" /><small class="text-muted-color">{{ 'members.detail.priceHint' | translate }}</small></div>
+            <div><label class="block font-medium mb-1">{{ 'members.detail.discount' | translate }}</label><p-inputnumber [(ngModel)]="msForm.discount" [min]="0" [maxFractionDigits]="2" styleClass="w-full" inputStyleClass="w-full" /><small class="text-muted-color">{{ 'members.detail.discountHint' | translate }}</small></div>
+            <div><label class="block font-medium mb-1">{{ 'members.detail.paidNow' | translate }}</label><p-inputnumber [(ngModel)]="msForm.paidAmount" [min]="0" [maxFractionDigits]="2" styleClass="w-full" inputStyleClass="w-full" /><small class="text-muted-color">{{ 'members.detail.paidNowHint' | translate }}</small></div>
+            <div class="flex flex-col justify-end">
+                <div class="text-sm text-muted-color">{{ 'members.detail.final' | translate }}: <b>{{ finalPreview | money }}</b></div>
+                <div class="text-sm" [class.text-red-500]="duePreview > 0">{{ 'members.detail.due' | translate }}: <b>{{ duePreview | money }}</b></div>
+            </div>
+        </div>
+        <div><label class="block font-medium mb-1">{{ 'memberAttendance.notes' | translate }}</label><textarea pTextarea [(ngModel)]="msForm.notes" rows="2" class="w-full"></textarea><small class="text-muted-color">{{ 'members.detail.membershipNotesHint' | translate }}</small></div>
+    </div>
+    <ng-template #footer>
+        <p-button [label]="'common.cancel' | translate" icon="pi pi-times" [outlined]="true" (onClick)="msDialogVisible = false" />
+        <p-button [label]="'members.detail.addMembership' | translate" icon="pi pi-check" [loading]="saving()" (onClick)="saveMembership()"
+            [disabled]="!msForm.planId || !msStartStr || saving()" />
+    </ng-template>
+</p-dialog>
+
+<!-- Record Payment Dialog -->
+<p-dialog [(visible)]="payDialogVisible" [header]="'members.detail.recordPayment' | translate" [modal]="true" [style]="{width: '480px'}" [draggable]="false">
+    <div class="flex flex-col gap-4 mt-2">
+        <div class="grid grid-cols-2 gap-4">
+            <div>
+                <label class="block font-medium mb-1">{{ 'members.detail.type' | translate }}</label>
+                <p-select [options]="paymentTypes()" [(ngModel)]="payForm.paymentType" optionLabel="label" optionValue="value" styleClass="w-full" appendTo="body" />
+                <small class="text-muted-color">{{ 'members.detail.typeHint' | translate }}</small>
+            </div>
+            <div>
+                <label class="block font-medium mb-1">{{ 'members.detail.applyToMembership' | translate }}</label>
+                <p-select [options]="membershipPayOptions()" [(ngModel)]="payForm.membershipId" (onChange)="onPayMembershipChange()"
+                    optionLabel="label" optionValue="value" [placeholder]="'members.detail.optional' | translate" [showClear]="true" styleClass="w-full" appendTo="body" />
+                <small class="text-muted-color">{{ 'members.detail.applyMembershipHint' | translate }}</small>
+            </div>
+            @if (chargePayOptions().length) {
+                <div class="col-span-2">
+                    <label class="block font-medium mb-1">{{ 'members.detail.applyToCharge' | translate }} <span class="text-muted-color font-normal">{{ 'members.detail.applyChargeEg' | translate }}</span></label>
+                    <p-select [options]="chargePayOptions()" [(ngModel)]="payForm.chargeId" (onChange)="onPayChargeChange()"
+                        optionLabel="label" optionValue="value" [placeholder]="'members.detail.optional' | translate" [showClear]="true" styleClass="w-full" appendTo="body" />
+                    <small class="text-muted-color">{{ 'members.detail.applyChargeHint' | translate }}</small>
+                </div>
+            }
+            <div>
+                <label class="block font-medium mb-1">{{ 'members.detail.discount' | translate }}</label>
+                <p-inputnumber [(ngModel)]="payForm.discount" (ngModelChange)="onPayDiscountChange()" [min]="0" [maxFractionDigits]="2" styleClass="w-full" inputStyleClass="w-full" [placeholder]="'members.detail.reduceBill' | translate" [disabled]="!payForm.membershipId && !payForm.chargeId" />
+                <small class="text-muted-color">{{ 'members.detail.payDiscountHint' | translate }}</small>
+            </div>
+            <div><label class="block font-medium mb-1">{{ 'common.amount' | translate }} <span class="text-red-500">*</span></label><p-inputnumber [(ngModel)]="payForm.amount" [min]="0" [maxFractionDigits]="2" styleClass="w-full" inputStyleClass="w-full" /><small class="text-muted-color">{{ 'members.detail.amountHint' | translate }}</small></div>
+            <div>
+                <label class="block font-medium mb-1">{{ 'members.detail.method' | translate }}</label>
+                <p-select [options]="methods()" [(ngModel)]="payForm.method" optionLabel="label" optionValue="value" styleClass="w-full" appendTo="body" />
+                <small class="text-muted-color">{{ 'members.detail.methodHint' | translate }}</small>
+            </div>
+            <div>
+                <label class="block font-medium mb-1">{{ 'common.date' | translate }} <span class="text-red-500">*</span></label>
+                <input pInputText type="date" [(ngModel)]="payDateStr" class="w-full" />
+                <small class="text-muted-color">{{ 'members.detail.payDateHint' | translate }}</small>
+            </div>
+        </div>
+        <div><label class="block font-medium mb-1">{{ 'memberAttendance.notes' | translate }}</label><textarea pTextarea [(ngModel)]="payForm.notes" rows="2" class="w-full"></textarea><small class="text-muted-color">{{ 'members.detail.payNotesHint' | translate }}</small></div>
+    </div>
+    <ng-template #footer>
+        <p-button [label]="'common.cancel' | translate" icon="pi pi-times" [outlined]="true" (onClick)="payDialogVisible = false" />
+        <p-button [label]="'members.detail.savePayment' | translate" icon="pi pi-check" [loading]="saving()" (onClick)="savePayment()" [disabled]="!canSavePayment() || saving()" />
+    </ng-template>
+</p-dialog>
+
+<!-- Add Personal Trainer Dialog -->
+<p-dialog [(visible)]="trainerDialogVisible" [header]="'members.detail.addPersonalTrainer' | translate" [modal]="true" [style]="{width: '460px'}" [draggable]="false">
+    <div class="flex flex-col gap-4 mt-2">
+        <div>
+            <label class="block font-medium mb-1">{{ 'members.detail.trainer' | translate }} <span class="text-red-500">*</span></label>
+            <p-select [options]="trainerOptions()" [(ngModel)]="trainerForm.trainerId" (onChange)="onTrainerSelect()" optionLabel="label" optionValue="value"
+                [placeholder]="'members.detail.selectTrainer' | translate" [filter]="true" styleClass="w-full" appendTo="body" />
+            <small class="text-muted-color">{{ 'members.detail.trainerHint' | translate }}</small>
+        </div>
+        <div class="grid grid-cols-2 gap-4">
+            <div>
+                <label class="block font-medium mb-1">{{ 'members.detail.fee' | translate }} <span class="text-red-500">*</span></label>
+                <p-inputnumber [(ngModel)]="trainerForm.fee" [min]="0" [maxFractionDigits]="2" styleClass="w-full" inputStyleClass="w-full" />
+                <small class="text-muted-color">{{ 'members.detail.feeHint' | translate }}</small>
+            </div>
+            <div>
+                <label class="block font-medium mb-1">{{ 'members.detail.billing' | translate }} <span class="text-red-500">*</span></label>
+                <p-select [options]="feeTypes()" [(ngModel)]="trainerForm.feeType" optionLabel="label" optionValue="value" styleClass="w-full" appendTo="body" />
+                <small class="text-muted-color">{{ 'members.detail.billingHint' | translate }}</small>
+            </div>
+            <div class="col-span-2">
+                <label class="block font-medium mb-1">{{ 'members.detail.focus' | translate }}</label>
+                <input pInputText [(ngModel)]="trainerForm.focus" [placeholder]="'members.detail.focusPlaceholder' | translate" class="w-full" />
+                <small class="text-muted-color">{{ 'members.detail.focusHint' | translate }}</small>
+            </div>
+        </div>
+        <p class="text-sm text-muted-color m-0">{{ 'members.detail.trainerChargeNote' | translate }}</p>
+    </div>
+    <ng-template #footer>
+        <p-button [label]="'common.cancel' | translate" icon="pi pi-times" [outlined]="true" (onClick)="trainerDialogVisible = false" />
+        <p-button [label]="'members.detail.assignTrainer' | translate" icon="pi pi-check" [loading]="saving()" (onClick)="saveTrainer()" [disabled]="!canSaveTrainer() || saving()" />
+    </ng-template>
+</p-dialog>
+
+<!-- Freeze membership -->
+<p-dialog [(visible)]="freezeVisible" [header]="'members.detail.freezeTitle' | translate" [modal]="true" [style]="{width: '420px'}" [draggable]="false">
+    <div class="flex flex-col gap-4 mt-2">
+        <div class="text-sm text-muted-color">{{ freezeMs?.planName }} · {{ 'members.detail.freezeAllowance' | translate:{ max: freezeMs?.maxFreezeDays || 0, used: freezeMs?.freezeDays || 0 } }}</div>
+        <div>
+            <label class="block font-medium mb-1">{{ 'members.detail.startDate' | translate }}</label>
+            <input pInputText type="date" [(ngModel)]="freezeStartStr" class="w-full" />
+        </div>
+        <div>
+            <label class="block font-medium mb-1">{{ 'members.detail.days' | translate }} <span class="text-red-500">*</span></label>
+            <p-inputnumber [(ngModel)]="freezeDays" [min]="1" [showButtons]="true" styleClass="w-full" inputStyleClass="w-full" />
+            <small class="text-muted-color">{{ 'members.detail.freezeDaysHint' | translate }}</small>
+        </div>
+        <div>
+            <label class="block font-medium mb-1">{{ 'members.detail.reason' | translate }}</label>
+            <input pInputText [(ngModel)]="freezeReason" class="w-full" [placeholder]="'members.detail.freezeReasonPlaceholder' | translate" />
+        </div>
+    </div>
+    <ng-template #footer>
+        <p-button [label]="'common.cancel' | translate" icon="pi pi-times" [outlined]="true" (onClick)="freezeVisible = false" />
+        <p-button [label]="'members.detail.freeze' | translate" icon="pi pi-pause" [loading]="saving()" (onClick)="saveFreeze()" [disabled]="freezeDays < 1 || saving()" />
+    </ng-template>
+</p-dialog>
+
+<!-- Refund -->
+<p-dialog [(visible)]="refundVisible" [header]="'members.detail.refundTitle' | translate" [modal]="true" [style]="{width: '420px'}" [draggable]="false">
+    <div class="flex flex-col gap-4 mt-2">
+        <div class="text-sm text-muted-color">{{ refundMs?.planName }} · {{ 'members.detail.paidLabel' | translate }} <b>{{ refundMs?.paidAmount | money }}</b></div>
+        <div>
+            <label class="block font-medium mb-1">{{ 'common.amount' | translate }} <span class="text-red-500">*</span></label>
+            <p-inputnumber [(ngModel)]="refundForm.amount" [min]="0" [max]="refundMs?.paidAmount" [maxFractionDigits]="2" styleClass="w-full" inputStyleClass="w-full" />
+        </div>
+        <div>
+            <label class="block font-medium mb-1">{{ 'members.detail.refundAs' | translate }}</label>
+            <p-select [options]="refundMethods()" [(ngModel)]="refundForm.method" optionLabel="label" optionValue="value" styleClass="w-full" appendTo="body" />
+            <small class="text-muted-color">{{ 'members.detail.refundAsHint' | translate }}</small>
+        </div>
+        <div>
+            <label class="block font-medium mb-1">{{ 'members.detail.reason' | translate }}</label>
+            <input pInputText [(ngModel)]="refundForm.reason" class="w-full" [placeholder]="'members.detail.refundReasonPlaceholder' | translate" />
+        </div>
+    </div>
+    <ng-template #footer>
+        <p-button [label]="'common.cancel' | translate" icon="pi pi-times" [outlined]="true" (onClick)="refundVisible = false" />
+        <p-button [label]="'members.detail.refund' | translate" icon="pi pi-replay" [loading]="saving()" (onClick)="saveRefund()" [disabled]="refundForm.amount <= 0 || saving()" />
+    </ng-template>
+</p-dialog>
+
+<!-- Change plan -->
+<p-dialog [(visible)]="changeVisible" [header]="'members.detail.changePlanTitle' | translate" [modal]="true" [style]="{width: '440px'}" [draggable]="false">
+    <div class="flex flex-col gap-4 mt-2">
+        <div class="text-sm text-muted-color">{{ 'members.detail.currentLabel' | translate }} <b>{{ changeMs?.planName }}</b>, {{ 'members.detail.expiringLabel' | translate }} {{ changeMs?.endDate | date:'mediumDate' }}. {{ 'members.detail.changePlanCredit' | translate }}</div>
+        <div>
+            <label class="block font-medium mb-1">{{ 'members.detail.newPlan' | translate }} <span class="text-red-500">*</span></label>
+            <p-select [options]="plans()" [(ngModel)]="changePlanId" optionLabel="planName" optionValue="planId" [placeholder]="'members.detail.selectPlan' | translate" [filter]="true" styleClass="w-full" appendTo="body" />
+        </div>
+        <p class="text-xs text-muted-color m-0">{{ 'members.detail.changePlanNote' | translate }}</p>
+    </div>
+    <ng-template #footer>
+        <p-button [label]="'common.cancel' | translate" icon="pi pi-times" [outlined]="true" (onClick)="changeVisible = false" />
+        <p-button [label]="'members.detail.changePlan' | translate" icon="pi pi-sync" [loading]="saving()" (onClick)="saveChangePlan()" [disabled]="!changePlanId || saving()" />
+    </ng-template>
+</p-dialog>

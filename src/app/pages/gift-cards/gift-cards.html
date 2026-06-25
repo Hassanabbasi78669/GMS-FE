@@ -1,0 +1,99 @@
+<p-toast />
+<p-confirmDialog />
+
+<div class="card !p-0 overflow-hidden">
+    <div class="flex items-center justify-between gap-4 p-6"
+        style="background: linear-gradient(135deg, var(--p-primary-500), var(--p-primary-700)); color:#fff;">
+        <div class="flex items-center gap-4">
+            <div class="w-12 h-12 rounded-2xl bg-white/20 flex items-center justify-center backdrop-blur">
+                <i class="pi pi-gift text-2xl"></i>
+            </div>
+            <div>
+                <h2 class="text-2xl font-bold m-0">{{ 'giftCards.title' | translate }}</h2>
+                <span class="text-white/80 text-sm">{{ 'giftCards.subtitle' | translate }}</span>
+            </div>
+        </div>
+        <div class="flex items-center gap-2">
+            <p-button [label]="'giftCards.redeem' | translate" icon="pi pi-credit-card" severity="contrast" [outlined]="true" (onClick)="openRedeem()" />
+            <span [pTooltip]="ctx.isSingleContext() ? '' : ('giftCards.issueTooltip' | translate)" tooltipPosition="left">
+                <p-button [label]="'giftCards.issue' | translate" icon="pi pi-plus" severity="contrast" [disabled]="!ctx.isSingleContext()" (onClick)="openIssue()" />
+            </span>
+        </div>
+    </div>
+
+    <div class="p-6">
+        <p-iconfield class="mb-4">
+            <p-inputicon class="pi pi-search" />
+            <input pInputText type="text" [(ngModel)]="searchValue" (ngModelChange)="onSearch()" [placeholder]="'giftCards.searchPlaceholder' | translate" class="w-full" />
+        </p-iconfield>
+
+        <p-table #dt [value]="cards()" [loading]="loading()" [lazy]="true" (onLazyLoad)="load($event)"
+            [paginator]="true" [rows]="rows" [totalRecords]="total()" [rowsPerPageOptions]="[10,25,50]"
+            [showCurrentPageReport]="true" [currentPageReportTemplate]="'{totalRecords} ' + ('giftCards.reportSuffix' | translate)"
+            styleClass="p-datatable-gridlines" [tableStyle]="{'min-width': '70rem'}">
+
+            <ng-template #header>
+                <tr><th>{{ 'giftCards.colCode' | translate }}</th><th>{{ 'giftCards.colInitial' | translate }}</th><th>{{ 'giftCards.colBalance' | translate }}</th><th>{{ 'common.status' | translate }}</th><th>{{ 'giftCards.colIssuedTo' | translate }}</th><th>{{ 'giftCards.colExpiry' | translate }}</th><th style="width:10%"></th></tr>
+            </ng-template>
+
+            <ng-template #body let-c>
+                <tr>
+                    <td class="font-mono text-sm text-primary">{{ c.code }}</td>
+                    <td>{{ c.initialAmount | money }}</td>
+                    <td class="font-semibold" [class.text-green-600]="c.balance > 0">{{ c.balance | money }}</td>
+                    <td><p-tag [value]="c.status" [severity]="statusSeverity(c.status)" /></td>
+                    <td class="text-sm">{{ c.issuedToMemberName || '—' }}</td>
+                    <td class="text-sm text-muted-color">{{ c.expiryDate ? (c.expiryDate | date:'mediumDate') : '—' }}</td>
+                    <td>
+                        @if (c.status === 'Active') {
+                            <p-button icon="pi pi-credit-card" [rounded]="true" [text]="true" severity="secondary" size="small" (onClick)="openRedeem(c)" [pTooltip]="'giftCards.redeemTooltip' | translate" tooltipPosition="left" />
+                            <p-button icon="pi pi-ban" [rounded]="true" [text]="true" severity="danger" size="small" (onClick)="voidCard(c)" [pTooltip]="'giftCards.voidTooltip' | translate" tooltipPosition="left" />
+                        }
+                    </td>
+                </tr>
+            </ng-template>
+
+            <ng-template #emptymessage><tr><td colspan="7" class="text-center py-8 text-muted-color">{{ 'giftCards.emptyMessage' | translate }}</td></tr></ng-template>
+        </p-table>
+    </div>
+</div>
+
+<!-- Issue dialog -->
+<p-dialog [(visible)]="issueDialogVisible" [header]="'giftCards.issueDialogTitle' | translate" [modal]="true" [style]="{width: '440px'}" [draggable]="false">
+    <div class="flex flex-col gap-4 mt-2">
+        <div>
+            <label class="block font-medium mb-1">{{ 'giftCards.amount' | translate }} <span class="text-red-500">*</span></label>
+            <p-inputnumber [(ngModel)]="issueForm.initialAmount" [min]="0" [maxFractionDigits]="2" styleClass="w-full" inputStyleClass="w-full" />
+        </div>
+        <div>
+            <label class="block font-medium mb-1">{{ 'giftCards.issuedToMember' | translate }}</label>
+            <p-select [options]="memberOptions()" [(ngModel)]="issueForm.issuedToMemberId" optionLabel="label" optionValue="value" [placeholder]="'giftCards.selectMemberOptional' | translate" [filter]="true" [showClear]="true" styleClass="w-full" appendTo="body" />
+        </div>
+        <div>
+            <label class="block font-medium mb-1">{{ 'giftCards.expiryDate' | translate }}</label>
+            <p-datepicker [(ngModel)]="issueForm.expiryDate" [showIcon]="true" [showButtonBar]="true" dateFormat="dd M yy" styleClass="w-full" appendTo="body" [placeholder]="'giftCards.noExpiry' | translate" />
+        </div>
+    </div>
+    <ng-template #footer>
+        <p-button [label]="'common.cancel' | translate" icon="pi pi-times" [outlined]="true" (onClick)="issueDialogVisible = false" />
+        <p-button [label]="'giftCards.issue' | translate" icon="pi pi-check" [loading]="issueSaving()" (onClick)="issue()" [disabled]="!canIssue() || issueSaving()" />
+    </ng-template>
+</p-dialog>
+
+<!-- Redeem dialog -->
+<p-dialog [(visible)]="redeemDialogVisible" [header]="'giftCards.redeemDialogTitle' | translate" [modal]="true" [style]="{width: '420px'}" [draggable]="false">
+    <div class="flex flex-col gap-4 mt-2">
+        <div>
+            <label class="block font-medium mb-1">{{ 'giftCards.colCode' | translate }} <span class="text-red-500">*</span></label>
+            <input pInputText [(ngModel)]="redeemForm.code" class="w-full font-mono" [placeholder]="'giftCards.codePlaceholder' | translate" />
+        </div>
+        <div>
+            <label class="block font-medium mb-1">{{ 'giftCards.amount' | translate }} <span class="text-red-500">*</span></label>
+            <p-inputnumber [(ngModel)]="redeemForm.amount" [min]="0" [maxFractionDigits]="2" styleClass="w-full" inputStyleClass="w-full" />
+        </div>
+    </div>
+    <ng-template #footer>
+        <p-button [label]="'common.cancel' | translate" icon="pi pi-times" [outlined]="true" (onClick)="redeemDialogVisible = false" />
+        <p-button [label]="'giftCards.redeem' | translate" icon="pi pi-check" [loading]="redeemSaving()" (onClick)="redeem()" [disabled]="!canRedeem() || redeemSaving()" />
+    </ng-template>
+</p-dialog>

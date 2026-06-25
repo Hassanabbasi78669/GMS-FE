@@ -1,0 +1,155 @@
+<p-toast />
+<p-confirmDialog />
+
+<div class="card !p-0 overflow-hidden">
+    <div class="flex items-center justify-between gap-4 p-6"
+        style="background: linear-gradient(135deg, var(--p-primary-500), var(--p-primary-700)); color:#fff;">
+        <div class="flex items-center gap-4">
+            <div class="w-12 h-12 rounded-2xl bg-white/20 flex items-center justify-center backdrop-blur">
+                <i class="pi pi-box text-2xl"></i>
+            </div>
+            <div>
+                <h2 class="text-2xl font-bold m-0">{{ 'items.title' | translate }}</h2>
+                <span class="text-white/80 text-sm">{{ 'items.subtitle' | translate }}</span>
+            </div>
+        </div>
+        <span [pTooltip]="ctx.isSingleContext() ? '' : ('items.addTooltip' | translate)" tooltipPosition="left">
+            <p-button [label]="'items.add' | translate" icon="pi pi-plus" severity="contrast"
+                [disabled]="!ctx.isSingleContext()" (onClick)="openNew()" />
+        </span>
+    </div>
+
+    <div class="p-6">
+        <p-iconfield class="mb-4">
+            <p-inputicon class="pi pi-search" />
+            <input pInputText type="text" [(ngModel)]="searchValue" (ngModelChange)="onSearch($event)"
+                [placeholder]="'items.searchPlaceholder' | translate" class="w-full" />
+        </p-iconfield>
+
+        <p-table #dt [value]="items()" [loading]="loading()" [lazy]="true" (onLazyLoad)="load($event)"
+            [paginator]="true" [rows]="rows" [totalRecords]="total()" [rowsPerPageOptions]="[10,25,50]"
+            [showCurrentPageReport]="true"
+            [currentPageReportTemplate]="'items.pageReport' | translate"
+            styleClass="p-datatable-gridlines" [tableStyle]="{'min-width': '70rem'}">
+
+            <ng-template #header>
+                <tr>
+                    <th>{{ 'items.colCode' | translate }}</th>
+                    <th pSortableColumn="itemName">{{ 'common.name' | translate }} <p-sortIcon field="itemName" /></th>
+                    <th>{{ 'items.colType' | translate }}</th>
+                    <th>{{ 'items.colCategory' | translate }}</th>
+                    <th>{{ 'items.colUnit' | translate }}</th>
+                    <th pSortableColumn="salePrice">{{ 'items.colSale' | translate }} <p-sortIcon field="salePrice" /></th>
+                    <th>{{ 'items.colCost' | translate }}</th>
+                    <th pSortableColumn="quantityOnHand">{{ 'items.colOnHand' | translate }} <p-sortIcon field="quantityOnHand" /></th>
+                    <th>{{ 'common.status' | translate }}</th>
+                    <th style="width:10%">{{ 'common.actions' | translate }}</th>
+                </tr>
+            </ng-template>
+
+            <ng-template #body let-i>
+                <tr>
+                    <td class="font-mono text-sm font-semibold text-primary">{{ i.itemCode }}</td>
+                    <td>
+                        <div class="flex items-center gap-2">
+                            @if (i.imageUrl) {
+                                <img [src]="i.imageUrl" class="w-9 h-9 rounded-lg object-cover border border-surface-200 dark:border-surface-700" alt="" />
+                            } @else {
+                                <div class="w-9 h-9 rounded-lg bg-surface-100 dark:bg-surface-800 flex items-center justify-center text-muted-color"><i class="pi pi-box text-sm"></i></div>
+                            }
+                            <span class="font-medium">{{ i.itemName }}</span>
+                        </div>
+                    </td>
+                    <td><p-tag [value]="i.itemType" [severity]="i.itemType === 'Sellable' ? 'success' : 'info'" /></td>
+                    <td>{{ i.category || '—' }}</td>
+                    <td>{{ i.unit || '—' }}{{ i.packSize > 1 ? ' (' + i.packSize + '/pack)' : '' }}</td>
+                    <td>{{ i.salePrice | money }}</td>
+                    <td>{{ i.costPrice | money }}</td>
+                    <td>
+                        @if (i.itemType === 'Sellable') {
+                            <span [class.text-red-500]="i.quantityOnHand <= i.reorderLevel">{{ i.quantityOnHand | number:'1.0-2' }}</span>
+                        } @else { — }
+                    </td>
+                    <td><p-tag [value]="(i.isActive ? 'items.active' : 'items.inactive') | translate" [severity]="i.isActive ? 'success' : 'secondary'" /></td>
+                    <td>
+                        <div class="flex gap-1">
+                            <p-button icon="pi pi-pencil" [rounded]="true" [text]="true" size="small" (onClick)="editItem(i)" [pTooltip]="'common.edit' | translate" tooltipPosition="top" />
+                            <p-button [icon]="i.isActive ? 'pi pi-ban' : 'pi pi-check'" [rounded]="true" [text]="true" severity="warn" size="small" (onClick)="toggleStatus(i)" [pTooltip]="(i.isActive ? 'items.deactivate' : 'items.activate') | translate" tooltipPosition="top" />
+                            <p-button icon="pi pi-trash" [rounded]="true" [text]="true" severity="danger" size="small" (onClick)="confirmDelete(i)" [pTooltip]="'common.delete' | translate" tooltipPosition="top" />
+                        </div>
+                    </td>
+                </tr>
+            </ng-template>
+
+            <ng-template #emptymessage>
+                <tr><td colspan="10" class="text-center py-8 text-muted-color">{{ 'items.empty' | translate }}</td></tr>
+            </ng-template>
+        </p-table>
+    </div>
+</div>
+
+<!-- Add/Edit Item Dialog -->
+<p-dialog [(visible)]="dialogVisible" [header]="(isEditing ? 'items.editTitle' : 'items.newTitle') | translate" [modal]="true" [style]="{width: '560px'}" [draggable]="false">
+    <div class="grid grid-cols-2 gap-4 mt-2">
+        <div class="col-span-2 flex justify-center">
+            <app-image-upload [label]="'items.imageLabel' | translate" [size]="96" [url]="form.imageUrl ?? null" (urlChange)="form.imageUrl = $event" />
+        </div>
+        <div class="col-span-2">
+            <label class="block font-medium mb-1">{{ 'items.itemName' | translate }} <span class="text-red-500">*</span></label>
+            <input pInputText [(ngModel)]="form.itemName" class="w-full" [placeholder]="'items.itemNamePlaceholder' | translate" />
+            <small class="text-muted-color">{{ 'items.itemNameHint' | translate }}</small>
+        </div>
+        <div>
+            <label class="block font-medium mb-1">{{ 'items.colType' | translate }} <span class="text-red-500">*</span></label>
+            <p-select [options]="itemTypes" [(ngModel)]="form.itemType" optionLabel="label" optionValue="value" styleClass="w-full" appendTo="body" />
+            <small class="text-muted-color">{{ 'items.typeHint' | translate }}</small>
+        </div>
+        <div>
+            <label class="block font-medium mb-1">{{ 'items.colCategory' | translate }}</label>
+            <input pInputText [(ngModel)]="form.category" class="w-full" [placeholder]="'items.categoryPlaceholder' | translate" />
+            <small class="text-muted-color">{{ 'items.categoryHint' | translate }}</small>
+        </div>
+        <div>
+            <label class="block font-medium mb-1">{{ 'items.colUnit' | translate }}</label>
+            <input pInputText [(ngModel)]="form.unit" class="w-full" [placeholder]="'items.unitPlaceholder' | translate" />
+            <small class="text-muted-color">{{ 'items.unitHint' | translate }}</small>
+        </div>
+        <div>
+            <label class="block font-medium mb-1">{{ 'items.packSize' | translate }}</label>
+            <p-inputnumber [(ngModel)]="form.packSize" [min]="1" [showButtons]="true" styleClass="w-full" inputStyleClass="w-full" />
+            <small class="text-muted-color">{{ 'items.packSizeHint' | translate }}</small>
+        </div>
+        <div>
+            <label class="block font-medium mb-1">{{ 'items.salePrice' | translate }}</label>
+            <p-inputnumber [(ngModel)]="form.salePrice" [min]="0" [maxFractionDigits]="2" styleClass="w-full" inputStyleClass="w-full" />
+            <small class="text-muted-color">{{ 'items.salePriceHint' | translate }}</small>
+        </div>
+        <div>
+            <label class="block font-medium mb-1">{{ 'items.costPrice' | translate }}</label>
+            <p-inputnumber [(ngModel)]="form.costPrice" [min]="0" [maxFractionDigits]="2" styleClass="w-full" inputStyleClass="w-full" />
+            <small class="text-muted-color">{{ 'items.costPriceHint' | translate }}</small>
+        </div>
+        <div>
+            <label class="block font-medium mb-1">{{ 'items.taxPercent' | translate }}</label>
+            <p-inputnumber [(ngModel)]="form.taxPercent" [min]="0" [maxFractionDigits]="2" suffix=" %" styleClass="w-full" inputStyleClass="w-full" />
+            <small class="text-muted-color">{{ 'items.taxHint' | translate }}</small>
+        </div>
+        <div>
+            <label class="block font-medium mb-1">{{ 'items.reorderLevel' | translate }}</label>
+            <p-inputnumber [(ngModel)]="form.reorderLevel" [min]="0" [showButtons]="true" styleClass="w-full" inputStyleClass="w-full" />
+            <small class="text-muted-color">{{ 'items.reorderHint' | translate }}</small>
+        </div>
+        <div>
+            <label class="block font-medium mb-1">{{ 'common.status' | translate }}</label>
+            <div class="flex items-center gap-3 h-10">
+                <p-toggleswitch [(ngModel)]="form.isActive" />
+                <span class="font-medium">{{ (form.isActive ? 'items.active' : 'items.inactive') | translate }}</span>
+            </div>
+            <small class="text-muted-color">{{ 'items.statusHint' | translate }}</small>
+        </div>
+    </div>
+    <ng-template #footer>
+        <p-button [label]="'common.cancel' | translate" icon="pi pi-times" [outlined]="true" (onClick)="dialogVisible = false" />
+        <p-button [label]="(isEditing ? 'common.update' : 'common.create') | translate" icon="pi pi-check" [loading]="saving()" (onClick)="save()" [disabled]="!canSave() || saving()" />
+    </ng-template>
+</p-dialog>
