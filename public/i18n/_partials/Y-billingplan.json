@@ -1,0 +1,82 @@
+{
+    "en": {
+        "billingPlan": {
+            "title": "Subscription",
+            "subtitle": "Manage your gym's subscription and billing.",
+            "currentPlan": "Current plan",
+            "noPlan": "No plan",
+            "yourPlan": "Your plan",
+            "choosePlan": "Choose a plan",
+            "changePlanHint": "You can switch plans at any time.",
+            "trialEnds": "Trial ends in",
+            "daysLeft": "days",
+            "renews": "Renews on",
+            "perMonth": "month",
+            "popular": "Most popular",
+            "current": "Current",
+            "subscribe": "Subscribe",
+            "switchTo": "Switch to this plan",
+            "currentPlanBtn": "Current plan",
+            "noPlans": "No plans are available right now. Please try again later.",
+            "subscribedTitle": "You're subscribed",
+            "subscribedDesc": "Thank you! Your subscription is active and your gym has full access.",
+            "canceledTitle": "Checkout canceled",
+            "canceledDetail": "No changes were made. You can subscribe whenever you're ready.",
+            "error": "Error",
+            "checkoutFailed": "We couldn't start checkout. Please try again.",
+            "status": {
+                "Trialing": "Trial",
+                "Active": "Active",
+                "PastDue": "Past due",
+                "Canceled": "Canceled",
+                "Expired": "Expired"
+            },
+            "banner": {
+                "trial": "{{days}} days left in your trial — Subscribe now",
+                "subscribeNow": "Subscribe now",
+                "attention": "Your subscription needs attention.",
+                "fixNow": "Fix now"
+            }
+        }
+    },
+    "ar": {
+        "billingPlan": {
+            "title": "الاشتراك",
+            "subtitle": "إدارة اشتراك ناديك والفواتير.",
+            "currentPlan": "الباقة الحالية",
+            "noPlan": "لا توجد باقة",
+            "yourPlan": "باقتك",
+            "choosePlan": "اختر باقة",
+            "changePlanHint": "يمكنك تغيير الباقة في أي وقت.",
+            "trialEnds": "تنتهي التجربة خلال",
+            "daysLeft": "يوم",
+            "renews": "يتجدد في",
+            "perMonth": "شهر",
+            "popular": "الأكثر شيوعًا",
+            "current": "الحالية",
+            "subscribe": "اشترك",
+            "switchTo": "التبديل إلى هذه الباقة",
+            "currentPlanBtn": "الباقة الحالية",
+            "noPlans": "لا توجد باقات متاحة حاليًا. يرجى المحاولة لاحقًا.",
+            "subscribedTitle": "تم اشتراكك",
+            "subscribedDesc": "شكرًا لك! اشتراكك فعّال ولدى ناديك وصول كامل.",
+            "canceledTitle": "تم إلغاء الدفع",
+            "canceledDetail": "لم يتم إجراء أي تغييرات. يمكنك الاشتراك متى كنت مستعدًا.",
+            "error": "خطأ",
+            "checkoutFailed": "تعذّر بدء عملية الدفع. يرجى المحاولة مرة أخرى.",
+            "status": {
+                "Trialing": "تجربة",
+                "Active": "نشط",
+                "PastDue": "متأخر السداد",
+                "Canceled": "ملغى",
+                "Expired": "منتهٍ"
+            },
+            "banner": {
+                "trial": "بقي {{days}} يوم في فترتك التجريبية — اشترك الآن",
+                "subscribeNow": "اشترك الآن",
+                "attention": "اشتراكك يحتاج إلى انتباه.",
+                "fixNow": "إصلاح الآن"
+            }
+        }
+    }
+}

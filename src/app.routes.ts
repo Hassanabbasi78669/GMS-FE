@@ -1,6 +1,6 @@
 import { Routes } from '@angular/router';
 import { authGuard } from '@/app/core/guards/auth.guard';
-import { adminGuard, portalGuard } from '@/app/core/guards/role.guard';
+import { adminGuard, portalGuard, superAdminGuard } from '@/app/core/guards/role.guard';
 import { AppLayout } from './app/layout/component/app.layout';
 import { Dashboard } from './app/pages/dashboard/dashboard';
 import { Documentation } from './app/pages/documentation/documentation';
@@ -38,6 +38,8 @@ export const appRoutes: Routes = [
             { path: 'waivers', loadComponent: () => import('./app/pages/waivers/waivers').then(m => m.WaiversPage) },
             { path: 'loyalty', loadComponent: () => import('./app/pages/loyalty/loyalty').then(m => m.LoyaltyPage) },
             { path: 'gift-cards', loadComponent: () => import('./app/pages/gift-cards/gift-cards').then(m => m.GiftCardsPage) },
+            { path: 'subscription', loadComponent: () => import('./app/pages/subscription/subscription').then(m => m.SubscriptionPage) },
+            { path: 'tenants', canActivate: [superAdminGuard], loadComponent: () => import('./app/pages/tenants/tenants').then(m => m.TenantsPage) },
             { path: 'devices', loadComponent: () => import('./app/pages/devices/devices').then(m => m.DevicesPage) },
             { path: 'punch-logs', loadComponent: () => import('./app/pages/devices/punch-logs').then(m => m.PunchLogsPage) },
             { path: 'items', loadComponent: () => import('./app/pages/items/items').then(m => m.ItemsPage) },
@@ -78,6 +80,7 @@ export const appRoutes: Routes = [
     },
     { path: 'landing', component: Landing },
     { path: 'join/:companyId', loadComponent: () => import('./app/pages/public-signup/public-signup').then(m => m.PublicSignupPage) },
+    { path: 'get-started', loadComponent: () => import('./app/pages/tenant-signup/tenant-signup').then(m => m.TenantSignupPage) },
     { path: 'notfound', component: Notfound },
     { path: 'auth', loadChildren: () => import('./app/pages/auth/auth.routes') },
     { path: '**', redirectTo: '/notfound' }

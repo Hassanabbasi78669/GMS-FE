@@ -1,0 +1,40 @@
+{
+    "en": {
+        "tenants": {
+            "title": "Tenants",
+            "subtitle": "All gym companies on the platform and their subscription status",
+            "statTotal": "Total Tenants",
+            "statTrialing": "Trialing",
+            "statActive": "Active",
+            "statPastDue": "Past Due / Expired",
+            "searchPlaceholder": "Search by company name...",
+            "reportSuffix": "tenants",
+            "colCompany": "Company",
+            "colPlan": "Plan",
+            "colRenews": "Trial ends / Renews",
+            "colDaysLeft": "Days left",
+            "unnamed": "(unnamed)",
+            "emptyMessage": "No tenants found.",
+            "loadError": "Failed to load tenants."
+        }
+    },
+    "ar": {
+        "tenants": {
+            "title": "المستأجرون",
+            "subtitle": "جميع شركات الصالات الرياضية على المنصة وحالة اشتراكها",
+            "statTotal": "إجمالي المستأجرين",
+            "statTrialing": "تجريبي",
+            "statActive": "نشط",
+            "statPastDue": "متأخر السداد / منتهٍ",
+            "searchPlaceholder": "ابحث باسم الشركة...",
+            "reportSuffix": "مستأجر",
+            "colCompany": "الشركة",
+            "colPlan": "الخطة",
+            "colRenews": "انتهاء التجربة / التجديد",
+            "colDaysLeft": "الأيام المتبقية",
+            "unnamed": "(بدون اسم)",
+            "emptyMessage": "لا يوجد مستأجرون.",
+            "loadError": "تعذر تحميل المستأجرين."
+        }
+    }
+}

@@ -1,0 +1,139 @@
+<app-floating-configurator />
+<div class="absolute top-4 end-4 z-10"><app-language-switcher /></div>
+
+<div class="min-h-screen flex bg-surface-50 dark:bg-surface-950">
+    <!-- Marketing panel -->
+    <div class="hidden lg:flex flex-col justify-between w-1/2 p-12 relative overflow-hidden text-white"
+        style="background: linear-gradient(135deg, var(--p-primary-500), var(--p-primary-700));">
+        <div class="absolute -top-24 -end-24 w-96 h-96 rounded-full bg-white/10"></div>
+        <div class="absolute -bottom-32 -start-16 w-[28rem] h-[28rem] rounded-full bg-white/10"></div>
+
+        <div class="relative flex items-center gap-3">
+            <div class="w-11 h-11 rounded-2xl bg-white/20 flex items-center justify-center backdrop-blur">
+                <i class="pi pi-bolt text-xl"></i>
+            </div>
+            <span class="text-2xl font-bold tracking-wide">GMS</span>
+        </div>
+
+        <div class="relative">
+            <span class="inline-flex items-center gap-2 px-3 py-1 mb-5 rounded-full bg-white/15 text-sm font-medium backdrop-blur">
+                <i class="pi pi-gift"></i> {{ 'getStarted.trialBadge' | translate }}
+            </span>
+            <h1 class="text-4xl font-bold leading-tight mb-4">{{ 'getStarted.heroTitle' | translate }}</h1>
+            <p class="text-white/80 text-lg mb-8 max-w-md">{{ 'getStarted.heroSubtitle' | translate }}</p>
+            <ul class="flex flex-col gap-3 text-white/90">
+                <li class="flex items-center gap-3"><i class="pi pi-check-circle"></i> {{ 'getStarted.benefit1' | translate }}</li>
+                <li class="flex items-center gap-3"><i class="pi pi-check-circle"></i> {{ 'getStarted.benefit2' | translate }}</li>
+                <li class="flex items-center gap-3"><i class="pi pi-check-circle"></i> {{ 'getStarted.benefit3' | translate }}</li>
+                <li class="flex items-center gap-3"><i class="pi pi-check-circle"></i> {{ 'getStarted.benefit4' | translate }}</li>
+            </ul>
+        </div>
+
+        <span class="relative text-white/60 text-sm">© 2026 Gym Management System</span>
+    </div>
+
+    <!-- Form panel -->
+    <div class="flex-1 flex items-center justify-center p-6 sm:p-10 overflow-y-auto">
+        <div class="w-full max-w-md py-8">
+            <div class="text-center mb-8">
+                <div class="inline-flex w-16 h-16 rounded-2xl items-center justify-center mb-4 bg-primary-100 dark:bg-primary-400/20">
+                    <i class="pi pi-rocket text-3xl text-primary"></i>
+                </div>
+                <h2 class="text-surface-900 dark:text-surface-0 text-3xl font-bold mb-1">{{ 'getStarted.formTitle' | translate }}</h2>
+                <span class="text-muted-color">{{ 'getStarted.formSubtitle' | translate }}</span>
+            </div>
+
+            @if (errorMessage() !== null) {
+                <p-message severity="error" styleClass="w-full mb-5" [text]="errorMessage() || ('getStarted.signupError' | translate)" />
+            }
+
+            <form (ngSubmit)="submit()" class="flex flex-col gap-5">
+                <div>
+                    <label for="companyName" class="block font-medium mb-2 text-surface-900 dark:text-surface-0">{{ 'getStarted.companyName' | translate }}</label>
+                    <p-iconfield>
+                        <p-inputicon class="pi pi-building" />
+                        <input pInputText id="companyName" type="text" [placeholder]="'getStarted.companyNamePlaceholder' | translate"
+                            class="w-full" [(ngModel)]="companyName" name="companyName" required autocomplete="organization" />
+                    </p-iconfield>
+                </div>
+
+                <div>
+                    <label for="ownerName" class="block font-medium mb-2 text-surface-900 dark:text-surface-0">{{ 'getStarted.ownerName' | translate }}</label>
+                    <p-iconfield>
+                        <p-inputicon class="pi pi-user" />
+                        <input pInputText id="ownerName" type="text" [placeholder]="'getStarted.ownerNamePlaceholder' | translate"
+                            class="w-full" [(ngModel)]="ownerName" name="ownerName" required autocomplete="name" />
+                    </p-iconfield>
+                </div>
+
+                <div>
+                    <label for="email" class="block font-medium mb-2 text-surface-900 dark:text-surface-0">{{ 'getStarted.email' | translate }}</label>
+                    <p-iconfield>
+                        <p-inputicon class="pi pi-envelope" />
+                        <input pInputText id="email" type="email" [placeholder]="'getStarted.emailPlaceholder' | translate"
+                            class="w-full" [(ngModel)]="email" name="email" required autocomplete="email" />
+                    </p-iconfield>
+                </div>
+
+                <div>
+                    <label for="password" class="block font-medium mb-2 text-surface-900 dark:text-surface-0">{{ 'getStarted.password' | translate }}</label>
+                    <p-password id="password" [(ngModel)]="password" name="password" [placeholder]="'getStarted.passwordPlaceholder' | translate"
+                        [toggleMask]="true" [fluid]="true" [feedback]="true" required autocomplete="new-password" />
+                </div>
+
+                <!-- Plan selector -->
+                <div>
+                    <label class="block font-medium mb-2 text-surface-900 dark:text-surface-0">{{ 'getStarted.choosePlan' | translate }}</label>
+
+                    @if (loadingPlans()) {
+                        <div class="flex justify-center py-6">
+                            <p-progress-spinner strokeWidth="4" [style]="{ width: '2.5rem', height: '2.5rem' }" />
+                        </div>
+                    } @else if (plans().length) {
+                        <div class="grid grid-cols-2 gap-3">
+                            @for (plan of plans(); track plan.code) {
+                                <button type="button" (click)="selectPlan(plan)"
+                                    class="relative text-start rounded-xl border-2 p-3 transition-colors cursor-pointer"
+                                    [ngClass]="selectedPlanCode() === plan.code
+                                        ? 'border-primary bg-primary-50 dark:bg-primary-400/10'
+                                        : 'border-surface-200 dark:border-surface-700'">
+                                    @if (plan.highlighted) {
+                                        <span class="absolute -top-2 end-2 text-[0.65rem] font-semibold px-2 py-0.5 rounded-full bg-primary text-primary-contrast">
+                                            {{ 'getStarted.popular' | translate }}
+                                        </span>
+                                    }
+                                    <div class="flex items-center justify-between">
+                                        <span class="font-semibold text-surface-900 dark:text-surface-0">{{ plan.name }}</span>
+                                        @if (selectedPlanCode() === plan.code) {
+                                            <i class="pi pi-check-circle text-primary"></i>
+                                        }
+                                    </div>
+                                    <div class="mt-1 text-surface-900 dark:text-surface-0">
+                                        <span class="text-lg font-bold">{{ plan.monthly }}</span>
+                                        <span class="text-muted-color text-sm"> / {{ 'getStarted.perMonth' | translate }}</span>
+                                    </div>
+                                    @if (plan.blurb) {
+                                        <p class="text-muted-color text-xs mt-1 leading-snug">{{ plan.blurb }}</p>
+                                    }
+                                </button>
+                            }
+                        </div>
+                        <small class="block mt-2 text-muted-color">{{ 'getStarted.planHint' | translate }}</small>
+                    } @else {
+                        <small class="text-muted-color">{{ 'getStarted.noPlans' | translate }}</small>
+                    }
+                </div>
+
+                <p-button type="submit" [label]="'getStarted.startTrial' | translate" icon="pi pi-arrow-right" iconPos="right"
+                    styleClass="w-full" [loading]="submitting()" [disabled]="!canSubmit()" />
+
+                <p class="text-center text-muted-color text-xs">{{ 'getStarted.noCardNote' | translate }}</p>
+            </form>
+
+            <p class="text-center text-muted-color text-sm mt-6">
+                {{ 'getStarted.haveAccount' | translate }}
+                <a routerLink="/auth/login" class="text-primary font-medium cursor-pointer hover:underline">{{ 'getStarted.signIn' | translate }}</a>
+            </p>
+        </div>
+    </div>
+</div>

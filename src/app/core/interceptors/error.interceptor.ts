@@ -41,6 +41,12 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
                 router.navigate(['/auth/access']);
             }
 
+            // Subscription expired / past-due — the API gates access with 402.
+            if (error.status === 402 && error.error?.code === 'subscription_expired') {
+                router.navigate(['/subscription']);
+                return throwError(() => error);
+            }
+
             const message = extractErrorMessage(error);
             if (message && !req.url.includes('/auth/login')) {
                 Swal.fire({

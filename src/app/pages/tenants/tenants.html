@@ -1,0 +1,103 @@
+<p-toast />
+
+<div class="card !p-0 overflow-hidden">
+    <div class="flex items-center justify-between gap-4 p-6"
+        style="background: linear-gradient(135deg, var(--p-primary-500), var(--p-primary-700)); color:#fff;">
+        <div class="flex items-center gap-4">
+            <div class="w-12 h-12 rounded-2xl bg-white/20 flex items-center justify-center backdrop-blur">
+                <i class="pi pi-building text-2xl"></i>
+            </div>
+            <div>
+                <h2 class="text-2xl font-bold m-0">{{ 'tenants.title' | translate }}</h2>
+                <span class="text-white/80 text-sm">{{ 'tenants.subtitle' | translate }}</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="p-6">
+        <!-- Summary stats -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+            <div class="rounded-2xl border border-surface p-4 flex items-center gap-4">
+                <div class="w-12 h-12 rounded-xl flex items-center justify-center bg-primary-100 text-primary-600">
+                    <i class="pi pi-building text-xl"></i>
+                </div>
+                <div>
+                    <div class="text-2xl font-bold leading-none">{{ total() }}</div>
+                    <div class="text-sm text-muted-color mt-1">{{ 'tenants.statTotal' | translate }}</div>
+                </div>
+            </div>
+            <div class="rounded-2xl border border-surface p-4 flex items-center gap-4">
+                <div class="w-12 h-12 rounded-xl flex items-center justify-center bg-blue-100 text-blue-600">
+                    <i class="pi pi-clock text-xl"></i>
+                </div>
+                <div>
+                    <div class="text-2xl font-bold leading-none">{{ trialingCount() }}</div>
+                    <div class="text-sm text-muted-color mt-1">{{ 'tenants.statTrialing' | translate }}</div>
+                </div>
+            </div>
+            <div class="rounded-2xl border border-surface p-4 flex items-center gap-4">
+                <div class="w-12 h-12 rounded-xl flex items-center justify-center bg-green-100 text-green-600">
+                    <i class="pi pi-check-circle text-xl"></i>
+                </div>
+                <div>
+                    <div class="text-2xl font-bold leading-none">{{ activeCount() }}</div>
+                    <div class="text-sm text-muted-color mt-1">{{ 'tenants.statActive' | translate }}</div>
+                </div>
+            </div>
+            <div class="rounded-2xl border border-surface p-4 flex items-center gap-4">
+                <div class="w-12 h-12 rounded-xl flex items-center justify-center bg-red-100 text-red-600">
+                    <i class="pi pi-exclamation-triangle text-xl"></i>
+                </div>
+                <div>
+                    <div class="text-2xl font-bold leading-none">{{ pastDueCount() }}</div>
+                    <div class="text-sm text-muted-color mt-1">{{ 'tenants.statPastDue' | translate }}</div>
+                </div>
+            </div>
+        </div>
+
+        <p-iconfield class="mb-4">
+            <p-inputicon class="pi pi-search" />
+            <input pInputText type="text" [ngModel]="searchValue()" (ngModelChange)="searchValue.set($event); onSearch(dt)"
+                [placeholder]="'tenants.searchPlaceholder' | translate" class="w-full" />
+        </p-iconfield>
+
+        <p-table #dt [value]="filtered()" [loading]="loading()" [paginator]="true" [rows]="rows"
+            [rowsPerPageOptions]="[10,25,50]" [showCurrentPageReport]="true"
+            [currentPageReportTemplate]="'{totalRecords} ' + ('tenants.reportSuffix' | translate)"
+            styleClass="p-datatable-gridlines" [tableStyle]="{'min-width': '60rem'}">
+
+            <ng-template #header>
+                <tr>
+                    <th>{{ 'tenants.colCompany' | translate }}</th>
+                    <th>{{ 'tenants.colPlan' | translate }}</th>
+                    <th>{{ 'common.status' | translate }}</th>
+                    <th>{{ 'tenants.colRenews' | translate }}</th>
+                    <th class="text-right">{{ 'tenants.colDaysLeft' | translate }}</th>
+                </tr>
+            </ng-template>
+
+            <ng-template #body let-t>
+                <tr>
+                    <td>
+                        <div class="font-medium">{{ t.companyName || ('tenants.unnamed' | translate) }}</div>
+                        <div class="text-xs text-muted-color">#{{ t.companyId }}</div>
+                    </td>
+                    <td><span class="font-mono text-sm">{{ t.planCode || '—' }}</span></td>
+                    <td><p-tag [value]="t.status" [severity]="statusSeverity(t.status)" /></td>
+                    <td class="text-sm">{{ (renewDate(t) | date:'mediumDate') || '—' }}</td>
+                    <td class="text-right">
+                        @if (t.daysLeft > 0) {
+                            <span class="font-semibold" [class.text-red-600]="t.daysLeft <= 3">{{ t.daysLeft }}</span>
+                        } @else {
+                            <span class="text-muted-color">—</span>
+                        }
+                    </td>
+                </tr>
+            </ng-template>
+
+            <ng-template #emptymessage>
+                <tr><td colspan="5" class="text-center py-8 text-muted-color">{{ 'tenants.emptyMessage' | translate }}</td></tr>
+            </ng-template>
+        </p-table>
+    </div>
+</div>

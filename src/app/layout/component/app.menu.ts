@@ -6,6 +6,7 @@ import { AppMenuitem } from './app.menuitem';
 import { ModuleService, ModuleResponseDto } from '@/app/core/services/module.service';
 import { ContextService } from '@/app/core/services/context.service';
 import { CurrencyContextService } from '@/app/core/services/currency-context.service';
+import { AuthService } from '@/app/core/services/auth.service';
 
 // A menu leaf optionally maps to a system module (by name). Leaves with no
 // moduleName (e.g. Dashboard, admin tools) are always shown.
@@ -13,6 +14,7 @@ interface MenuNode extends MenuItem {
     moduleName?: string;
     path?: string;
     items?: MenuNode[];
+    superAdminOnly?: boolean;   // platform owner only (e.g. Tenants console)
 }
 
 @Component({
@@ -33,6 +35,7 @@ export class AppMenu implements OnInit {
     private readonly moduleSvc = inject(ModuleService);
     private readonly ctx = inject(ContextService);
     private readonly currencyCtx = inject(CurrencyContextService);
+    private readonly auth = inject(AuthService);
 
     model: MenuItem[] = [];
     private fullModel: MenuNode[] = [];
@@ -84,7 +87,10 @@ export class AppMenu implements OnInit {
     }
 
     private applyFilter(disabled: Set<string>): MenuItem[] {
-        const keep = (leaf: MenuNode) => !leaf.moduleName || !disabled.has(this.norm(leaf.moduleName));
+        const isSuper = this.auth.isSuperAdmin();
+        const keep = (leaf: MenuNode) =>
+            (!leaf.moduleName || !disabled.has(this.norm(leaf.moduleName))) &&
+            (!leaf.superAdminOnly || isSuper);
         return this.fullModel
             .map(section => ({
                 ...section,
@@ -121,6 +127,8 @@ export class AppMenu implements OnInit {
                             { label: 'menu.users', icon: 'pi pi-fw pi-users', routerLink: ['/users'], moduleName: 'Users' },
                             { label: 'menu.moduleAccess', icon: 'pi pi-fw pi-th-large', routerLink: ['/modules'] },
                             { label: 'menu.paymentGateways', icon: 'pi pi-fw pi-credit-card', routerLink: ['/payment-gateways'] },
+                            { label: 'menu.subscription', icon: 'pi pi-fw pi-star', routerLink: ['/subscription'] },
+                            { label: 'menu.tenants', icon: 'pi pi-fw pi-building', routerLink: ['/tenants'], superAdminOnly: true },
                         ]
                     },
                     {

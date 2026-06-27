@@ -1,0 +1,144 @@
+<p-toast />
+
+<div class="card !p-0 overflow-hidden mb-6">
+    <div class="flex items-center justify-between gap-4 p-6"
+        style="background: linear-gradient(135deg, var(--p-primary-500), var(--p-primary-700)); color:#fff;">
+        <div class="flex items-center gap-4">
+            <div class="w-12 h-12 rounded-2xl bg-white/20 flex items-center justify-center backdrop-blur">
+                <i class="pi pi-star text-2xl"></i>
+            </div>
+            <div>
+                <h2 class="text-2xl font-bold m-0">{{ 'billingPlan.title' | translate }}</h2>
+                <span class="text-white/80 text-sm">{{ 'billingPlan.subtitle' | translate }}</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="p-6">
+        <!-- Success state after Stripe checkout returns -->
+        @if (returnState() === 'success') {
+            <div class="flex items-center gap-4 p-5 mb-6 rounded-2xl"
+                style="background: var(--p-green-50); border:1px solid var(--p-green-200);">
+                <i class="pi pi-check-circle text-3xl" style="color: var(--p-green-600);"></i>
+                <div>
+                    <div class="text-lg font-bold" style="color: var(--p-green-700);">{{ 'billingPlan.subscribedTitle' | translate }} 🎉</div>
+                    <div class="text-sm text-muted-color">{{ 'billingPlan.subscribedDesc' | translate }}</div>
+                </div>
+            </div>
+        }
+
+        <!-- Current status card -->
+        @if (loading()) {
+            <p-skeleton height="6rem" styleClass="mb-6 rounded-2xl" />
+        } @else if (sub(); as s) {
+            <div class="flex flex-wrap items-center justify-between gap-4 p-5 mb-8 rounded-2xl"
+                style="background: var(--surface-card); border:1px solid var(--surface-border);">
+                <div class="flex items-center gap-4">
+                    <div class="w-12 h-12 rounded-2xl flex items-center justify-center"
+                        style="background: var(--p-primary-50); color: var(--p-primary-600);">
+                        <i class="pi pi-id-card text-xl"></i>
+                    </div>
+                    <div>
+                        <div class="text-xs uppercase tracking-wide text-muted-color">{{ 'billingPlan.currentPlan' | translate }}</div>
+                        <div class="text-lg font-bold">{{ s.planCode || ('billingPlan.noPlan' | translate) }}</div>
+                    </div>
+                </div>
+                <div class="flex items-center gap-6">
+                    <p-tag [value]="('billingPlan.status.' + s.status) | translate" [severity]="statusSeverity(s.status)" />
+                    @if (s.status === 'Trialing') {
+                        <div class="text-right">
+                            <div class="text-xs uppercase tracking-wide text-muted-color">{{ 'billingPlan.trialEnds' | translate }}</div>
+                            <div class="font-semibold">{{ s.daysLeft }} {{ 'billingPlan.daysLeft' | translate }}</div>
+                        </div>
+                    } @else if (s.status === 'Active' && s.currentPeriodEnd) {
+                        <div class="text-right">
+                            <div class="text-xs uppercase tracking-wide text-muted-color">{{ 'billingPlan.renews' | translate }}</div>
+                            <div class="font-semibold">{{ s.currentPeriodEnd | date:'mediumDate' }}</div>
+                        </div>
+                    }
+                </div>
+            </div>
+
+            @if (isActive()) {
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-lg font-semibold m-0">{{ 'billingPlan.yourPlan' | translate }}</h3>
+                    <span class="text-sm text-muted-color">{{ 'billingPlan.changePlanHint' | translate }}</span>
+                </div>
+            } @else {
+                <h3 class="text-lg font-semibold mb-4">{{ 'billingPlan.choosePlan' | translate }}</h3>
+            }
+        }
+
+        <!-- Plan cards -->
+        @if (loading()) {
+            <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-5">
+                @for (i of [1,2,3,4]; track i) {
+                    <p-skeleton height="20rem" styleClass="rounded-2xl" />
+                }
+            </div>
+        } @else {
+            <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-5">
+                @for (plan of plans(); track plan.code) {
+                    <div class="flex flex-col rounded-2xl p-6 transition-all"
+                        [class.shadow-lg]="plan.highlighted"
+                        [style.border]="(plan.highlighted ? '2px solid var(--p-primary-500)' : '1px solid var(--surface-border)')"
+                        style="background: var(--surface-card); position: relative;">
+
+                        @if (plan.highlighted) {
+                            <span class="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full text-xs font-semibold"
+                                style="background: var(--p-primary-500); color:#fff;">
+                                {{ 'billingPlan.popular' | translate }}
+                            </span>
+                        }
+                        @if (isCurrentPlan(plan.code)) {
+                            <span class="absolute -top-3 right-4 px-3 py-1 rounded-full text-xs font-semibold"
+                                style="background: var(--p-green-500); color:#fff;">
+                                {{ 'billingPlan.current' | translate }}
+                            </span>
+                        }
+
+                        <div class="text-lg font-bold mb-1">{{ plan.name }}</div>
+                        @if (plan.blurb) {
+                            <div class="text-sm text-muted-color mb-4">{{ plan.blurb }}</div>
+                        }
+
+                        <div class="mb-5">
+                            <span class="text-3xl font-extrabold">${{ plan.monthly }}</span>
+                            <span class="text-sm text-muted-color">/{{ 'billingPlan.perMonth' | translate }}</span>
+                        </div>
+
+                        @if (plan.features?.length) {
+                            <ul class="flex flex-col gap-2 mb-6 list-none p-0 m-0 flex-1">
+                                @for (f of plan.features; track f) {
+                                    <li class="flex items-start gap-2 text-sm">
+                                        <i class="pi pi-check mt-0.5" style="color: var(--p-primary-500);"></i>
+                                        <span>{{ f }}</span>
+                                    </li>
+                                }
+                            </ul>
+                        } @else {
+                            <div class="flex-1"></div>
+                        }
+
+                        @if (isCurrentPlan(plan.code)) {
+                            <p-button [label]="'billingPlan.currentPlanBtn' | translate" icon="pi pi-check"
+                                styleClass="w-full" [outlined]="true" severity="success" [disabled]="true" />
+                        } @else {
+                            <p-button
+                                [label]="(isActive() ? 'billingPlan.switchTo' : 'billingPlan.subscribe') | translate"
+                                icon="pi pi-arrow-right"
+                                styleClass="w-full"
+                                [outlined]="!plan.highlighted"
+                                [loading]="subscribing() === plan.code"
+                                [disabled]="!!subscribing()"
+                                (onClick)="subscribe(plan.code)" />
+                        }
+                    </div>
+                }
+                @if (!plans().length) {
+                    <div class="col-span-full text-center py-10 text-muted-color">{{ 'billingPlan.noPlans' | translate }}</div>
+                }
+            </div>
+        }
+    </div>
+</div>

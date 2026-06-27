@@ -149,6 +149,11 @@ export class AuthService {
         return t === 'STAFF' || t === 'MEMBER';
     }
 
+    /** Platform super-admin (the owner of the GMS SaaS) — not a regular gym admin. */
+    isSuperAdmin(): boolean {
+        return (this.currentUser()?.userType ?? '').toUpperCase() === 'SUPERADMIN';
+    }
+
     hasAnyRole(roles: string[]): boolean {
         if (!roles.length) {
             return true;

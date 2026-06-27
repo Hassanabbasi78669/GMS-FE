@@ -27,6 +27,15 @@ export const adminGuard: CanActivateFn = () => {
     return true;
 };
 
+// Platform super-admin only (e.g. the Tenants console). Others bounce to the dashboard.
+export const superAdminGuard: CanActivateFn = () => {
+    const auth = inject(AuthService);
+    const router = inject(Router);
+    if (!auth.isAuthenticated()) return router.createUrlTree(['/auth/login']);
+    if (!auth.isSuperAdmin()) return router.createUrlTree(['/']);
+    return true;
+};
+
 // Portal area: only STAFF/MEMBER; admins go to the admin dashboard.
 export const portalGuard: CanActivateFn = () => {
     const auth = inject(AuthService);
