@@ -136,6 +136,7 @@ export class AppMenu implements OnInit {
                         items: [
                             { label: 'menu.members', icon: 'pi pi-fw pi-id-card', routerLink: ['/members'], moduleName: 'Members' },
                             { label: 'menu.expiringMemberships', icon: 'pi pi-fw pi-clock', routerLink: ['/expiring'], moduleName: 'Members' },
+                            { label: 'menu.retention', icon: 'pi pi-fw pi-heart-fill', routerLink: ['/retention'], moduleName: 'Members' },
                             { label: 'menu.membershipPlans', icon: 'pi pi-fw pi-tags', routerLink: ['/plans'], moduleName: 'Membership Plans' },
                             { label: 'menu.planFeatures', icon: 'pi pi-fw pi-list-check', routerLink: ['/features'] },
                             { label: 'menu.promotions', icon: 'pi pi-fw pi-percentage', routerLink: ['/promotions'], moduleName: 'Promotions' },

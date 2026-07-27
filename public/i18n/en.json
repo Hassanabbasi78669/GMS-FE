@@ -106,7 +106,8 @@
         "loyalty": "Loyalty",
         "giftCards": "Gift Cards",
         "subscription": "Subscription",
-        "tenants": "Tenants"
+        "tenants": "Tenants",
+        "retention": "Retention"
     },
     "login": {
         "welcome": "Welcome to GMS",
@@ -2787,5 +2788,72 @@
         "unnamed": "(unnamed)",
         "emptyMessage": "No tenants found.",
         "loadError": "Failed to load tenants."
+    },
+    "retention": {
+        "title": "Retention",
+        "subtitle": "Spot members about to leave — and win them back",
+        "recomputeNow": "Recompute now",
+        "recomputeTooltip": "Recalculate risk scores for all members",
+        "recomputed": "Scores updated",
+        "recomputedDetail": "Recomputed risk scores for {{count}} members.",
+        "statAtRisk": "Members at risk",
+        "statCritical": "Critical",
+        "statHigh": "High",
+        "statRevenueAtRisk": "Revenue at risk",
+        "lastComputed": "Last computed",
+        "neverComputed": "Scores have not been computed yet — run “Recompute now”.",
+        "searchPlaceholder": "Search by name, code or phone...",
+        "reportSuffix": "members at risk",
+        "colMember": "Member",
+        "colRisk": "Risk",
+        "colWhy": "Why",
+        "colLastVisit": "Last visit",
+        "colDues": "Dues",
+        "colExpires": "Expires",
+        "empty": "No at-risk members found.",
+        "loadFailed": "Could not load the retention board.",
+        "logOutreach": "Log outreach",
+        "logDialogTitle": "Log outreach",
+        "actionTypeLabel": "Action type",
+        "outcomeLabel": "Outcome",
+        "notes": "Notes",
+        "notesPlaceholder": "What was said or agreed?",
+        "followUpDate": "Follow-up date",
+        "followUpHint": "Optional — when to check back on this member.",
+        "followUpOn": "Follow up on",
+        "logged": "Outreach logged",
+        "loggedDetail": "Saved outreach for {{name}}.",
+        "detailTitle": "Member risk detail",
+        "whyAtRisk": "Why this member is at risk",
+        "noReasons": "No risk reasons recorded.",
+        "outreachHistory": "Outreach history",
+        "noOutreach": "No outreach logged yet for this member.",
+        "visits30": "Visits (30d)",
+        "revenueAtRisk": "Revenue at risk",
+        "neverVisited": "Never visited",
+        "today": "Today",
+        "daysAgo": "{{days}}d ago",
+        "band": {
+            "Critical": "Critical",
+            "High": "High",
+            "Medium": "Medium",
+            "Low": "Low"
+        },
+        "actionType": {
+            "Call": "Call",
+            "WhatsApp": "WhatsApp",
+            "SMS": "SMS",
+            "Email": "Email",
+            "Visit": "Visit",
+            "Note": "Note"
+        },
+        "outcome": {
+            "Reached": "Reached",
+            "NoAnswer": "No answer",
+            "Promised": "Promised to return",
+            "Recovered": "Recovered",
+            "Lost": "Lost",
+            "Pending": "Pending"
+        }
     }
 }
